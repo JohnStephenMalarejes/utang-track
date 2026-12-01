@@ -234,8 +234,8 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      <DialogContent size="lg" locked>
+        <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit expense" : duplicateFrom ? "Duplicate expense" : "Add expense"}</DialogTitle>
             <DialogDescription>
@@ -522,7 +522,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
             )}
           </DialogBody>
 
-          <DialogFooter>
+          <DialogFooter className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-2.5">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
               Cancel
             </Button>
