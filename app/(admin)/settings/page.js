@@ -158,7 +158,7 @@ export default async function SettingsPage() {
             <CardTitle>About</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm text-muted-foreground">
-            <p>Utang Tracker v1.0.0</p>
+            <p>SplitMate v1.0.0</p>
             <p>Currency: Philippine peso (₱). All amounts are calculated in whole centavos.</p>
           </CardContent>
         </Card>

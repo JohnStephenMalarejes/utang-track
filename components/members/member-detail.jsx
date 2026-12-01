@@ -141,22 +141,22 @@ export function MemberDetail({ ledger, memberId }) {
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setSettleOpen(true)}
-                  className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-[14px] font-semibold text-white"
-                >
-                  <CheckCheck className="h-4 w-4 text-mint" strokeWidth={2.2} />
-                  Settle all
-                </button>
-                <button
-                  type="button"
                   onClick={() => {
                     setPayShare(null);
                     setPayOpen(true);
                   }}
+                  className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-[14px] font-semibold text-white"
+                >
+                  <HandCoins className="h-4 w-4 text-mint" strokeWidth={2} />
+                  Record payment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettleOpen(true)}
                   className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[14px] font-semibold text-ink shadow-hairline"
                 >
-                  <HandCoins className="h-4 w-4 text-ink-muted" strokeWidth={1.9} />
-                  Record payment
+                  <CheckCheck className="h-4 w-4 text-ink-muted" strokeWidth={2} />
+                  Mark all paid
                 </button>
               </div>
               <button
@@ -273,8 +273,10 @@ export function MemberDetail({ ledger, memberId }) {
             </Button>
             {hasOutstanding && (
               <>
+                <Button variant="outline" size="sm" className="sm:h-9 sm:px-3.5" onClick={() => setSettleOpen(true)}>
+                  <CheckCheck /> Mark all paid
+                </Button>
                 <Button
-                  variant="outline"
                   size="sm"
                   className="sm:h-9 sm:px-3.5"
                   onClick={() => {
@@ -283,9 +285,6 @@ export function MemberDetail({ ledger, memberId }) {
                   }}
                 >
                   <Plus /> Record payment
-                </Button>
-                <Button size="sm" className="sm:h-9 sm:px-3.5" onClick={() => setSettleOpen(true)}>
-                  <CheckCheck /> Settle all
                 </Button>
               </>
             )}

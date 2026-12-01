@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildLedger, allocateMemberPayment, groupPaymentsByBatch } from "../lib/calculations/ledger.js";
 import { summarize, categoryTotals, expenseEntries } from "../lib/calculations/analytics.js";
 import { memberPaymentSchema, paymentDetailsSchema } from "../lib/validations/schemas.js";
-import { buildSingilMessage } from "../lib/utils/reminder.js";
+import { buildGroupSingilMessage, buildSingilMessage } from "../lib/utils/reminder.js";
 
 const members = [
   { id: "m-ana", name: "Ana" },
@@ -193,6 +193,32 @@ test("buildSingilMessage formats unpaid breakdown with payment details and share
   assert.ok(msg.indexOf("bread") < msg.indexOf("egg and banana"));
   assert.ok(msg.includes("GCash: 0917-123-4567"));
   assert.ok(msg.includes("Live statement: https://example.com/s/tok12345678901234"));
+});
+
+test("buildGroupSingilMessage ranks unpaid members highest-first, skips settled/payers, and includes payment details", () => {
+  const msg = buildGroupSingilMessage({
+    members: [
+      { id: "m1", name: "Ana" },
+      { id: "m2", name: "Marco" },
+      { id: "m3", name: "Kent" },
+    ],
+    shares: [
+      { id: "s-payer", memberId: "m1", memberName: "Ana", expenseDate: "2026-11-05", expenseCategory: "Lunch", expenseDescription: "Paid bill", owedCents: 0, paidCents: 0, remainingCents: 5000, isPayer: true },
+      { id: "s-settled", memberId: "m1", memberName: "Ana", expenseDate: "2026-11-05", expenseCategory: "Lunch", expenseDescription: "Settled", owedCents: 3000, paidCents: 3000, remainingCents: 0, isPayer: false },
+      { id: "s-kent", memberId: "m3", memberName: "Kent", expenseDate: "2026-11-06", expenseCategory: "Dinner", expenseDescription: "Sisig", owedCents: 15000, paidCents: 5500, remainingCents: 9500, isPayer: false },
+      { id: "s-marco-2", memberId: "m2", memberName: "Marco", expenseDate: "2026-11-06", expenseCategory: "Snack", expenseDescription: "Coffee", owedCents: 6000, paidCents: 0, remainingCents: 6000, isPayer: false },
+      { id: "s-marco-1", memberId: "m2", memberName: "Marco", expenseDate: "2026-11-05", expenseCategory: "Lunch", expenseDescription: "Inasal", owedCents: 12000, paidCents: 0, remainingCents: 12000, isPayer: false },
+    ],
+    paymentDetails: "GCash: 0917-123-4567",
+  });
+
+  assert.ok(msg.includes("Hi everyone! Here's our unpaid utang summary (₱275.00 total):"));
+  assert.ok(msg.includes("1. Marco — ₱180.00"));
+  assert.ok(msg.includes("2. Kent — ₱95.00"));
+  assert.ok(!msg.includes("Ana"));
+  assert.ok(msg.indexOf("Inasal") < msg.indexOf("Coffee"));
+  assert.ok(msg.includes("(remaining of ₱150.00)"));
+  assert.ok(msg.includes("GCash: 0917-123-4567"));
 });
 
 test("groupPaymentsByBatch collapses multi-item batches while preserving single payments", () => {

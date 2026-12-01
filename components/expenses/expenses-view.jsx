@@ -4,6 +4,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { Copy, Eye, Paperclip, Pencil, Plus, Receipt, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { deleteExpense } from "@/app/actions/expenses";
 import { useServerAction } from "@/hooks/use-server-action";
+import { useOpenNewTrigger } from "@/hooks/use-new-trigger";
 import { useViewport } from "@/hooks/use-viewport";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -104,6 +105,8 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
     setFormOpen(true);
   }
 
+  useOpenNewTrigger("expense", initialOpen, () => openForm());
+
   function openDuplicate(expense) {
     setEditing(null);
     setDuplicating(expense);
@@ -129,8 +132,8 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
               <PdfExportButton
                 compact
                 label="Export expenses"
-                filename={`utang-tracker-expenses-${todayISO()}.pdf`}
-                shareTitle="Utang Tracker Expenses"
+                filename={`splitmate-expenses-${todayISO()}.pdf`}
+                shareTitle="SplitMate Expenses"
                 getPdfBytes={() =>
                   buildLedgerPdf({
                     members,
@@ -149,8 +152,8 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
       >
         {filtered.length > 0 && (
           <PdfExportButton
-            filename={`utang-tracker-expenses-${todayISO()}.pdf`}
-            shareTitle="Utang Tracker Expenses"
+            filename={`splitmate-expenses-${todayISO()}.pdf`}
+            shareTitle="SplitMate Expenses"
             getPdfBytes={() =>
               buildLedgerPdf({
                 members,
@@ -326,40 +329,48 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
           {/* ==================== DESKTOP TABLE VIEW (md+) ==================== */}
           {showDesktop && (
           <Card className="hidden md:block">
-            <div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-6">
-              <div className="relative sm:col-span-2 lg:col-span-2">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input value={filters.query} onChange={setFilter("query")} placeholder="Search expenses" aria-label="Search expenses" className="pl-9" />
+            <div className="space-y-3 border-b p-4">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
+                <div className="relative sm:col-span-2 xl:col-span-5">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={filters.query} onChange={setFilter("query")} placeholder="Search bills, notes, or people…" aria-label="Search expenses" className="pl-9" />
+                </div>
+                <div className="xl:col-span-2">
+                  <Select aria-label="Filter by category" value={filters.category} onChange={setFilter("category")}>
+                    <option value="">All categories</option>
+                    {CATEGORIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="xl:col-span-3">
+                  <Select aria-label="Filter by member" value={filters.member} onChange={setFilter("member")}>
+                    <option value="">All members</option>
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="xl:col-span-2">
+                  <Select aria-label="Filter by status" value={filters.status} onChange={setFilter("status")}>
+                    <option value="">All statuses</option>
+                    {["unsettled", "partial", "settled"].map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
               </div>
-              <Select aria-label="Filter by category" value={filters.category} onChange={setFilter("category")}>
-                <option value="">All categories</option>
-                {CATEGORIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </Select>
-              <Select aria-label="Filter by member" value={filters.member} onChange={setFilter("member")}>
-                <option value="">All members</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </Select>
-              <Select aria-label="Filter by status" value={filters.status} onChange={setFilter("status")} className="lg:col-span-1">
-                <option value="">All statuses</option>
-                {["unsettled", "partial", "settled"].map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </Select>
-              <div className="flex gap-2 sm:col-span-2 lg:col-span-6">
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                  From
+              <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <span>From</span>
                   <Input type="date" value={filters.from} onChange={setFilter("from")} aria-label="From date" className="h-8 w-auto" />
                 </label>
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                  To
+                <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <span>To</span>
                   <Input type="date" value={filters.to} onChange={setFilter("to")} aria-label="To date" className="h-8 w-auto" />
                 </label>
                 {filtersActive && (
@@ -425,7 +436,13 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
                           <Button variant="ghost" size="icon" aria-label={`Edit ${e.description}`} onClick={() => openForm(e)}>
                             <Pencil />
                           </Button>
-                          <Button variant="ghost" size="icon" aria-label={`Delete ${e.description}`} onClick={() => setToDelete(e)}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Delete ${e.description}`}
+                            className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                            onClick={() => setToDelete(e)}
+                          >
                             <Trash2 />
                           </Button>
                         </div>
@@ -441,7 +458,16 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
         </>
       )}
 
-      <ExpenseFormDialog open={formOpen} onOpenChange={setFormOpen} ledger={ledger} expense={editing} duplicateFrom={duplicating} />
+      <ExpenseFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        ledger={ledger}
+        expense={editing}
+        duplicateFrom={duplicating}
+        onSaved={(isNew) => {
+          if (isNew) setPage(1);
+        }}
+      />
       <ExpenseDetailDialog
         expense={viewingLive}
         onOpenChange={(o) => !o && setViewing(null)}

@@ -1,14 +1,14 @@
 export default function manifest() {
   return {
-    name: "Utang Tracker",
-    short_name: "Utang Tracker",
+    name: "SplitMate",
+    short_name: "SplitMate",
     description: "Track shared expenses, who owes what, and who has paid back.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
     background_color: "#F8FAFC",
-    theme_color: "#0F172A",
+    theme_color: "#131C36",
     categories: ["finance", "utilities", "productivity"],
     icons: [
       {

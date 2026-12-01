@@ -26,6 +26,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
+import { triggerNewRoute } from "@/hooks/use-new-trigger";
 import { useViewport } from "@/hooks/use-viewport";
 import { Button } from "@/components/ui/button";
 import { ActionSheet } from "@/components/layout/mobile";
@@ -60,40 +61,45 @@ const MOBILE_TABS = [
 
 const ALL_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), { href: "/settings", label: "Settings", icon: Settings }];
 
-/** Icon-only logo mark (/logo-mark.png, transparent background, no text). */
-export function BrandMark({ className, surface = "light" }) {
+/** Icon-only SplitMate geometric emblem (crisp inline vector, works on any light or dark surface). */
+export function BrandMark({ className }) {
   return (
-    <span
-      className={cn(
-        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-        surface === "card" && "bg-white p-1 shadow-sm ring-1 ring-slate-200/80",
-        className
-      )}
-    >
-      <img src="/logo-mark.png" alt="Utang Tracker" className="h-full w-full object-contain" />
+    <span className={cn("inline-flex h-8 w-8 shrink-0 items-center justify-center", className)}>
+      <svg viewBox="0 0 100 100" fill="none" className="h-full w-full" aria-label="SplitMate">
+        <rect x="4" y="4" width="92" height="92" rx="22" fill="#131C36" />
+        <rect x="4.75" y="4.75" width="90.5" height="90.5" rx="21.25" stroke="#FFFFFF" strokeOpacity="0.12" strokeWidth="1.5" />
+        <path
+          d="M23 36.5C23 32.9101 25.9101 30 29.5 30H50.2C52.5254 30 54.1869 32.2484 53.5048 34.4718L41.787 72.6604C41.1583 74.7095 39.2655 76 37.1218 76H29.5C25.9101 76 23 73.0899 23 69.5V36.5Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M77 63.5C77 67.0899 74.0899 70 70.5 70H49.8C47.4746 70 45.8131 67.7516 46.4952 65.5282L58.213 27.3396C58.8417 25.2905 60.7345 24 62.8782 24H70.5C74.0899 24 77 26.9101 77 30.5V63.5Z"
+          fill="#5CD3A3"
+        />
+      </svg>
     </span>
   );
 }
 
-/** Full logo with "utang tracker" text (/logo-full.png, transparent background). */
+/** Full logo with "SplitMate" text (/logo-full.png, transparent background). */
 export function BrandLogo({ className }) {
-  return <img src="/logo-full.png" alt="Utang Tracker" className={cn("h-24 w-auto object-contain", className)} />;
+  return <img src="/logo-full.png" alt="SplitMate" className={cn("h-24 w-auto object-contain", className)} />;
 }
 
 function Brand({ dark = true, collapsed = false }) {
   return (
     <Link
       href="/dashboard"
-      title="Utang Tracker"
+      title="SplitMate"
       className={cn(
         "flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500",
         collapsed && "justify-center"
       )}
     >
-      <BrandMark surface={dark ? "card" : "light"} />
+      <BrandMark />
       {!collapsed && (
-        <span className={cn("whitespace-nowrap text-[14.5px] font-semibold tracking-[-0.01em]", dark ? "text-white" : "text-slate-900 dark:text-white")}>
-          utang <span className={cn("font-normal", dark ? "text-emerald-400" : "text-teal-600")}>tracker</span>
+        <span className={cn("whitespace-nowrap text-[15px] font-semibold tracking-[-0.015em]", dark ? "text-white" : "text-slate-900 dark:text-white")}>
+          Split<span className={cn("font-normal", dark ? "text-mint" : "text-teal-600")}>Mate</span>
         </span>
       )}
     </Link>
@@ -189,16 +195,23 @@ function AccountBlock({ email, pathname, collapsed, onNavigate }) {
 
 /** Desktop top bar: breadcrumb on the left, quick search + privacy + theme + primary action on the right. */
 function Topbar({ pathname }) {
+  const router = useRouter();
   const { privacyMode, togglePrivacy, resolvedTheme, cycleTheme, setCommandOpen } = useUI();
   const [today, setToday] = useState("");
-  useEffect(() => setToday(format(new Date(), "EEE, MMM d")), []);
+  const [shortcutHint, setShortcutHint] = useState("Ctrl K");
+  useEffect(() => {
+    setToday(format(new Date(), "EEE, MMM d"));
+    if (typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
+      setShortcutHint("⌘K");
+    }
+  }, []);
   const current = ALL_ITEMS.find((i) => isActive(pathname, i.href));
   const isDetail = current && pathname !== current.href;
 
   return (
     <header className="sticky top-0 z-20 hidden h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/[0.98] px-8 dark:border-slate-800 dark:bg-slate-950/95 lg:flex">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
-        <span className="text-slate-500 dark:text-slate-400">Utang Tracker</span>
+        <span className="text-slate-500 dark:text-slate-400">SplitMate</span>
         {current && (
           <>
             <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
@@ -230,7 +243,7 @@ function Topbar({ pathname }) {
           <span className="hidden xl:inline">Search members, bills…</span>
           <span className="xl:hidden">Search…</span>
           <kbd className="ml-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-            Ctrl K
+            {shortcutHint}
           </kbd>
         </button>
 
@@ -264,10 +277,8 @@ function Topbar({ pathname }) {
 
         <span className="tabular hidden h-4 text-[12px] font-medium text-slate-600 dark:text-slate-400 xl:inline">{today}</span>
         <span className="h-4 w-px bg-slate-200 dark:bg-slate-800" aria-hidden="true" />
-        <Button asChild size="sm">
-          <Link href="/expenses?new=1">
-            <Plus /> New expense
-          </Link>
+        <Button size="sm" onClick={() => triggerNewRoute(router, pathname, "/expenses", "expense")}>
+          <Plus /> New expense
         </Button>
       </div>
     </header>
@@ -277,7 +288,7 @@ function Topbar({ pathname }) {
 /** Mobile top bar + bottom tab bar with a centre "create" key (< lg). */
 function MobileAppShell({ pathname, email }) {
   const router = useRouter();
-  const { privacyMode, togglePrivacy, setCommandOpen } = useUI();
+  const { privacyMode, togglePrivacy, resolvedTheme, cycleTheme, setCommandOpen } = useUI();
   const [createOpen, setCreateOpen] = useState(false);
   const current = ALL_ITEMS.find((i) => isActive(pathname, i.href));
   const isDetail = current && pathname !== current.href;
@@ -288,7 +299,7 @@ function MobileAppShell({ pathname, email }) {
   return (
     <>
       {/* Top bar: brand on root screens, back button on detail screens */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-canvas/[0.98] pt-[env(safe-area-inset-top)] dark:border-slate-800/80 lg:hidden">
+      <header className="order-1 shrink-0 z-30 touch-none select-none border-b border-slate-200/70 bg-canvas/[0.98] pt-[env(safe-area-inset-top)] dark:border-slate-800/80 lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           {isDetail ? (
             <Link
@@ -300,15 +311,15 @@ function MobileAppShell({ pathname, email }) {
               {current.label}
             </Link>
           ) : (
-            <Link href="/dashboard" className="flex items-center gap-2" aria-label="Utang Tracker home">
-              <img src="/logo-mark.png" alt="" className="h-7 w-7 object-contain" />
+            <Link href="/dashboard" className="flex items-center gap-2" aria-label="SplitMate home">
+              <BrandMark className="h-7 w-7" />
               <span className="text-[15.5px] font-semibold tracking-[-0.02em] text-ink">
-                utang<span className="font-normal text-mint-deep">tracker</span>
+                Split<span className="font-normal text-mint-deep">Mate</span>
               </span>
             </Link>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
@@ -329,6 +340,14 @@ function MobileAppShell({ pathname, email }) {
             >
               {privacyMode ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.9} /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.9} />}
             </button>
+            <button
+              type="button"
+              onClick={cycleTheme}
+              aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="press inline-flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors hover:bg-white dark:hover:bg-slate-800"
+            >
+              {resolvedTheme === "dark" ? <Sun className="h-[18px] w-[18px]" strokeWidth={1.9} /> : <Moon className="h-[18px] w-[18px]" strokeWidth={1.9} />}
+            </button>
             <Link
               href="/reports"
               aria-label="Reports"
@@ -345,7 +364,7 @@ function MobileAppShell({ pathname, email }) {
               aria-label="Settings and account"
               aria-current={settingsActive ? "page" : undefined}
               className={cn(
-                "press inline-flex h-9 w-9 items-center justify-center rounded-full text-[13px] font-semibold transition-colors",
+                "press ml-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full text-[13px] font-semibold transition-colors",
                 settingsActive ? "bg-ink text-white" : "bg-white text-ink shadow-hairline dark:bg-slate-900"
               )}
             >
@@ -358,7 +377,7 @@ function MobileAppShell({ pathname, email }) {
       {/* Bottom tab bar */}
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/[0.98] pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950/95 lg:hidden"
+        className="order-3 shrink-0 z-40 touch-none select-none border-t border-slate-200/80 bg-white/[0.98] pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950/95 lg:hidden [&_a]:touch-none [&_button]:touch-none"
       >
         <div className="mx-auto grid h-[60px] max-w-lg grid-cols-5 items-center px-2">
           {MOBILE_TABS.slice(0, 2).map((tab) => (
@@ -386,9 +405,9 @@ function MobileAppShell({ pathname, email }) {
         onOpenChange={setCreateOpen}
         title="Create"
         actions={[
-          { label: "New expense", description: "Log a bill and split it", icon: Receipt, primary: true, onSelect: () => router.push("/expenses?new=1") },
-          { label: "Record payment", description: "Someone paid you back", icon: HandCoins, onSelect: () => router.push("/payments?new=1") },
-          { label: "Add member", description: "Someone you share bills with", icon: UserPlus, onSelect: () => router.push("/members?new=1") },
+          { label: "New expense", description: "Log a bill and split it", icon: Receipt, primary: true, onSelect: () => triggerNewRoute(router, pathname, "/expenses", "expense") },
+          { label: "Record payment", description: "Someone paid you back", icon: HandCoins, onSelect: () => triggerNewRoute(router, pathname, "/payments", "payment") },
+          { label: "Add member", description: "Someone you share bills with", icon: UserPlus, onSelect: () => triggerNewRoute(router, pathname, "/members", "member") },
         ]}
       />
     </>

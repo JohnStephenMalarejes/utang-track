@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, Eye, EyeOff, HandCoins, Plus, Receipt, Users } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Copy, Eye, EyeOff, HandCoins, Plus, Receipt, Users } from "lucide-react";
+import { toast } from "sonner";
 import { useViewport } from "@/hooks/use-viewport";
 import { useUI } from "@/components/layout/ui-provider";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ import {
 } from "@/components/layout/mobile";
 import { ExpenseDetailDialog } from "@/components/expenses/expense-detail-dialog";
 import { categoryTotals, expenseEntries, lastDaysSeries, lastMonthsSeries } from "@/lib/calculations/analytics";
-import { buildLedgerPdf, formatDateLong, formatPHP, todayISO } from "@/lib/utils";
+import { buildGroupSingilMessage, buildLedgerPdf, formatDateLong, formatPHP, todayISO } from "@/lib/utils";
 
 const ChartFallback = () => <Skeleton className="h-[316px] w-full rounded-xl" />;
 const SpendingBarChart = dynamic(() => import("./charts").then((m) => m.SpendingBarChart), { ssr: false, loading: ChartFallback });
@@ -119,7 +120,7 @@ function Receivables({ members }) {
   );
 }
 
-function RecentActivity({ expenses }) {
+function RecentActivity({ expenses, onSelectExpense }) {
   const groups = useMemo(() => {
     const map = new Map();
     for (const e of expenses.slice(0, 8)) {
@@ -161,21 +162,28 @@ function RecentActivity({ expenses }) {
                 {items.map((e) => {
                   const people = [...(e.userShareCents > 0 ? ["You"] : []), ...e.shares.map((s) => s.memberName)];
                   return (
-                    <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-5">
-                      <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-medium text-slate-900">{e.description}</p>
-                        <p className="mt-0.5 truncate text-[12px] text-slate-500">
-                          <span className="font-medium text-slate-700">{e.category}</span>
-                          <span className="mx-1.5 text-slate-400">·</span>
-                          {people.join(", ")}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="hidden sm:inline-flex">
-                          <StatusBadge status={e.status} />
-                        </span>
-                        <PrivateMoney cents={e.totalCents} className="text-right text-[13.5px] font-semibold text-slate-900 sm:w-24" />
-                      </div>
+                    <li key={e.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectExpense?.(e)}
+                        className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:gap-4 sm:px-5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[13.5px] font-medium text-slate-900 group-hover:underline group-hover:underline-offset-4">{e.description}</p>
+                          <p className="mt-0.5 truncate text-[12px] text-slate-500">
+                            <span className="font-medium text-slate-700">{e.category}</span>
+                            <span className="mx-1.5 text-slate-400">·</span>
+                            {people.join(", ")}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="hidden sm:inline-flex">
+                            <StatusBadge status={e.status} />
+                          </span>
+                          <PrivateMoney cents={e.totalCents} className="text-right text-[13.5px] font-semibold text-slate-900 sm:w-24" />
+                          <ChevronRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-slate-500" aria-hidden="true" />
+                        </div>
+                      </button>
                     </li>
                   );
                 })}
@@ -188,7 +196,7 @@ function RecentActivity({ expenses }) {
   );
 }
 
-function MobileOverview({ ledger, daily, collectedPct, debtors }) {
+function MobileOverview({ ledger, daily, collectedPct, debtors, onCopySingilAll }) {
   const { totals, members, expenses } = ledger;
   const { privacyMode, togglePrivacy } = useUI();
   const [viewing, setViewing] = useState(null);
@@ -214,7 +222,7 @@ function MobileOverview({ ledger, daily, collectedPct, debtors }) {
                 onClick={togglePrivacy}
                 aria-pressed={privacyMode}
                 aria-label={privacyMode ? "Show amounts" : "Hide amounts"}
-                className="press inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/70 hover:text-ink dark:hover:bg-slate-800"
+                className="press -my-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/70 hover:text-ink dark:hover:bg-slate-800"
               >
                 {privacyMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
@@ -225,8 +233,8 @@ function MobileOverview({ ledger, daily, collectedPct, debtors }) {
             <PdfExportButton
               compact
               label="Export summary"
-              filename={`utang-tracker-summary-${todayISO()}.pdf`}
-              shareTitle="Utang Tracker Summary"
+              filename={`splitmate-summary-${todayISO()}.pdf`}
+              shareTitle="SplitMate Summary"
               getPdfBytes={() =>
                 buildLedgerPdf({
                   members,
@@ -265,21 +273,33 @@ function MobileOverview({ ledger, daily, collectedPct, debtors }) {
         </div>
 
         {/* Primary actions */}
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <Link
-            href="/expenses?new=1"
-            className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-[14px] font-semibold text-white"
-          >
-            <Plus className="h-4 w-4 text-mint" strokeWidth={2.4} />
-            New expense
-          </Link>
-          <Link
-            href="/payments?new=1"
-            className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[14px] font-semibold text-ink shadow-hairline"
-          >
-            <HandCoins className="h-4 w-4 text-ink-muted" strokeWidth={1.9} />
-            Record payment
-          </Link>
+        <div className="mt-3 space-y-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link
+              href="/expenses?new=1"
+              className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-[14px] font-semibold text-white"
+            >
+              <Plus className="h-4 w-4 text-mint" strokeWidth={2.4} />
+              New expense
+            </Link>
+            <Link
+              href="/payments?new=1"
+              className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[14px] font-semibold text-ink shadow-hairline"
+            >
+              <HandCoins className="h-4 w-4 text-ink-muted" strokeWidth={1.9} />
+              Record payment
+            </Link>
+          </div>
+          {totals.outstandingCents > 0 && (
+            <button
+              type="button"
+              onClick={onCopySingilAll}
+              className="press flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-[13.5px] font-medium text-ink shadow-hairline"
+            >
+              <Copy className="h-4 w-4 text-ink-muted" strokeWidth={1.9} />
+              Copy singil for everyone ({debtors})
+            </button>
+          )}
         </div>
       </section>
 
@@ -415,7 +435,7 @@ function MobileOverview({ ledger, daily, collectedPct, debtors }) {
                 return (
                   <div key={d.key ?? d.label} className="flex h-full flex-1 items-end">
                     <span
-                      className={`w-full rounded-sm ${d.totalCents > 0 ? "bg-ink" : "bg-slate-100"}`}
+                      className={`w-full rounded-sm ${d.totalCents > 0 ? "bg-ink dark:bg-mint" : "bg-slate-100 dark:bg-slate-800"}`}
                       style={{ height: `${h}%` }}
                     />
                   </div>
@@ -440,6 +460,7 @@ export function DashboardView({ ledger }) {
   const viewport = useViewport(1024);
   const showMobile = viewport !== "desktop";
   const showDesktop = viewport !== "mobile";
+  const [desktopViewing, setDesktopViewing] = useState(null);
 
   const entries = useMemo(() => expenseEntries(expenses), [expenses]);
   const daily = useMemo(() => lastDaysSeries(entries, 14), [entries]);
@@ -450,12 +471,26 @@ export function DashboardView({ ledger }) {
   const collectedPct = owedTotal > 0 ? (totals.settledCents / owedTotal) * 100 : 0;
   const debtors = useMemo(() => members.filter((m) => m.balanceCents > 0).length, [members]);
 
+  async function copySingilAll() {
+    const text = buildGroupSingilMessage({
+      members,
+      shares: ledger.shares,
+      paymentDetails: ledger.paymentDetails,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`Group singil copied (${debtors} ${debtors === 1 ? "person" : "people"})`);
+    } catch {
+      toast.error("Could not copy reminder message");
+    }
+  }
+
   return (
     <>
       {/* ==================== MOBILE APP SCREEN (< lg) ==================== */}
       {showMobile && (
         <div className="lg:hidden">
-          <MobileOverview ledger={ledger} daily={daily} collectedPct={collectedPct} debtors={debtors} />
+          <MobileOverview ledger={ledger} daily={daily} collectedPct={collectedPct} debtors={debtors} onCopySingilAll={copySingilAll} />
         </div>
       )}
 
@@ -463,10 +498,15 @@ export function DashboardView({ ledger }) {
       {showDesktop && (
         <div className="hidden lg:block">
         <PageHeader eyebrow="Overview" title="Where everyone stands" description="Outstanding balances, recent bills and spending trends.">
+          {totals.outstandingCents > 0 && (
+            <Button variant="outline" onClick={copySingilAll}>
+              <Copy /> Copy singil for all
+            </Button>
+          )}
           {(expenses.length > 0 || members.length > 0) && (
             <PdfExportButton
-              filename={`utang-tracker-summary-${todayISO()}.pdf`}
-              shareTitle="Utang Tracker Summary"
+              filename={`splitmate-summary-${todayISO()}.pdf`}
+              shareTitle="SplitMate Summary"
               getPdfBytes={() =>
                 buildLedgerPdf({
                   members,
@@ -496,9 +536,11 @@ export function DashboardView({ ledger }) {
             <Receivables members={members} />
           </div>
           <div className="lg:col-span-3">
-            <RecentActivity expenses={expenses} />
+            <RecentActivity expenses={expenses} onSelectExpense={setDesktopViewing} />
           </div>
         </div>
+
+        <ExpenseDetailDialog expense={desktopViewing} onOpenChange={(o) => !o && setDesktopViewing(null)} />
 
         <section className="mt-8" aria-labelledby="analytics">
           <SectionTitle id="analytics" title="Spending" />

@@ -11,7 +11,8 @@ import { receiptUrl } from "@/components/ui/receipt-upload";
 import { StatusBadge } from "@/components/layout/status-badge";
 import { PdfExportButton } from "@/components/layout/pdf-export-button";
 import { Avatar } from "@/components/layout/avatar";
-import { CategoryGlyph, StatusText } from "@/components/layout/mobile";
+import { CategoryGlyph, PrivateMoney, StatusText } from "@/components/layout/mobile";
+import { maskMoney, useUI } from "@/components/layout/ui-provider";
 import { buildExpenseDetailPdf, formatDateLong, formatPHP } from "@/lib/utils";
 
 function Row({ label, children }) {
@@ -24,6 +25,7 @@ function Row({ label, children }) {
 }
 
 export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate, onDelete }) {
+  const { privacyMode } = useUI();
   const [viewerOpen, setViewerOpen] = useState(false);
 
   return (
@@ -39,13 +41,13 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
               <DialogBody className="space-y-5">
                 {/* ---------- Phones: receipt-style summary ---------- */}
                 <div className="space-y-5 sm:hidden">
-                  <div className="flex items-center gap-3 rounded-2xl bg-canvas p-4">
-                    <CategoryGlyph category={expense.category} className="bg-white" />
+                  <div className="flex items-center gap-3 rounded-2xl bg-canvas p-4 dark:bg-slate-800/70">
+                    <CategoryGlyph category={expense.category} className="bg-white dark:bg-slate-900" />
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] text-slate-500">
                         {expense.category} · Paid by {expense.paidByName ?? "You"}
                       </p>
-                      <p className="tabular mt-0.5 text-[26px] font-semibold leading-none tracking-[-0.03em] text-ink">{formatPHP(expense.totalCents)}</p>
+                      <PrivateMoney cents={expense.totalCents} className="mt-0.5 block text-[26px] font-semibold leading-none tracking-[-0.03em] text-ink" />
                     </div>
                     <StatusText status={expense.status} />
                   </div>
@@ -63,7 +65,7 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
                       <button
                         type="button"
                         onClick={() => setViewerOpen(true)}
-                        className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-left transition-colors hover:bg-slate-100"
+                        className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-left transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:bg-slate-800"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={receiptUrl(expense.receiptPath)} alt="Expense receipt" className="h-14 w-14 rounded-lg object-cover" />
@@ -77,7 +79,7 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
 
                   <div>
                     <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate-500">Split</p>
-                    <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-100">
+                    <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
                       {expense.userShareCents > 0 && (
                         <li className="flex items-center gap-3 px-3.5 py-3">
                           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white">You</span>
@@ -85,7 +87,7 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
                             <p className="text-[14px] font-medium text-ink">You</p>
                             <p className="text-[12px] text-slate-500">Your own share</p>
                           </div>
-                          <p className="tabular text-[14px] font-semibold text-slate-500">{formatPHP(expense.userShareCents)}</p>
+                          <PrivateMoney cents={expense.userShareCents} className="text-[14px] font-semibold text-slate-500" />
                         </li>
                       )}
                       {expense.shares.map((s) => (
@@ -94,11 +96,11 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[14px] font-medium text-ink">{s.memberName}</p>
                             <p className="tabular text-[12px] text-slate-500">
-                              {s.isPayer ? "Paid the bill" : `Share ${formatPHP(s.amountCents)} · paid ${formatPHP(s.paidCents)}`}
+                              {s.isPayer ? "Paid the bill" : `Share ${maskMoney(formatPHP(s.amountCents), privacyMode)} · paid ${maskMoney(formatPHP(s.paidCents), privacyMode)}`}
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="tabular text-[14px] font-semibold text-ink">{formatPHP(Math.max(s.remainingCents, 0))}</p>
+                            <PrivateMoney cents={Math.max(s.remainingCents, 0)} className="block text-[14px] font-semibold text-ink" />
                             <StatusText status={s.status} className="justify-end" />
                           </div>
                         </li>
@@ -110,7 +112,9 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
                 {/* ---------- sm+: original layout ---------- */}
                 <div className="hidden space-y-5 sm:block">
                   <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                    <Row label="Total">{formatPHP(expense.totalCents)}</Row>
+                    <Row label="Total">
+                      <PrivateMoney cents={expense.totalCents} />
+                    </Row>
                     <Row label="Category">
                       <Badge variant="outline">{expense.category}</Badge>
                     </Row>
@@ -131,7 +135,7 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
                       <button
                         type="button"
                         onClick={() => setViewerOpen(true)}
-                        className="inline-flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-2 pr-3.5 text-left transition-colors hover:bg-slate-100"
+                        className="inline-flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-2 pr-3.5 text-left transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:bg-slate-800"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={receiptUrl(expense.receiptPath)} alt="Expense receipt" className="h-12 w-12 rounded object-cover" />
@@ -162,9 +166,13 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
                               <span className="font-medium">You</span>
                               <span className="block text-xs text-muted-foreground">Your share</span>
                             </TableCell>
-                            <TableCell className="text-right tabular">{formatPHP(expense.userShareCents)}</TableCell>
+                            <TableCell className="text-right tabular">
+                              <PrivateMoney cents={expense.userShareCents} />
+                            </TableCell>
                             <TableCell className="text-right tabular">—</TableCell>
-                            <TableCell className="text-right font-semibold tabular">{formatPHP(0)}</TableCell>
+                            <TableCell className="text-right font-semibold tabular">
+                              <PrivateMoney cents={0} />
+                            </TableCell>
                             <TableCell className="hidden sm:table-cell">
                               <StatusBadge status="settled" />
                             </TableCell>
@@ -176,9 +184,15 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
                               <span className="font-medium">{s.memberName}</span>
                               {s.isPayer && <span className="block text-xs text-muted-foreground">Paid the bill</span>}
                             </TableCell>
-                            <TableCell className="text-right tabular">{formatPHP(s.amountCents)}</TableCell>
-                            <TableCell className="text-right tabular">{formatPHP(s.paidCents)}</TableCell>
-                            <TableCell className="text-right font-semibold tabular">{formatPHP(Math.max(s.remainingCents, 0))}</TableCell>
+                            <TableCell className="text-right tabular">
+                              <PrivateMoney cents={s.amountCents} />
+                            </TableCell>
+                            <TableCell className="text-right tabular">
+                              <PrivateMoney cents={s.paidCents} />
+                            </TableCell>
+                            <TableCell className="text-right font-semibold tabular">
+                              <PrivateMoney cents={Math.max(s.remainingCents, 0)} />
+                            </TableCell>
                             <TableCell className="hidden sm:table-cell">
                               <StatusBadge status={s.status} />
                             </TableCell>
@@ -191,7 +205,12 @@ export function ExpenseDetailDialog({ expense, onOpenChange, onEdit, onDuplicate
               </DialogBody>
               <DialogFooter>
                 {onDelete && (
-                  <Button type="button" variant="ghost" className="text-red-600 hover:bg-red-50 hover:text-red-700 sm:mr-auto" onClick={() => onDelete(expense)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50 dark:hover:text-red-300 sm:mr-auto"
+                    onClick={() => onDelete(expense)}
+                  >
                     <Trash2 /> Delete
                   </Button>
                 )}

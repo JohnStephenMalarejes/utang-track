@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   BarChart3,
@@ -24,10 +24,12 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/layout/avatar";
 import { maskMoney, useUI } from "@/components/layout/ui-provider";
-import { buildSingilMessage, cn, formatDate, formatPHP } from "@/lib/utils";
+import { triggerNewRoute } from "@/hooks/use-new-trigger";
+import { buildGroupSingilMessage, buildSingilMessage, cn, formatDate, formatPHP } from "@/lib/utils";
 
 export function CommandPalette({ index }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { commandOpen, setCommandOpen, resolvedTheme, cycleTheme, privacyMode, togglePrivacy, toggleSidebar } = useUI();
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
@@ -73,10 +75,49 @@ export function CommandPalette({ index }) {
     }
   }
 
+  const allUnpaidShares = useMemo(
+    () =>
+      Object.entries(unpaidByMember).flatMap(([memberId, list]) =>
+        (list || []).map((s) => ({
+          ...s,
+          memberId,
+          memberName: members.find((m) => m.id === memberId)?.name,
+        }))
+      ),
+    [unpaidByMember, members]
+  );
+
+  async function copySingilAll() {
+    const text = buildGroupSingilMessage({
+      members,
+      shares: allUnpaidShares,
+      paymentDetails,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Group singil copied for everyone");
+      close();
+    } catch {
+      toast.error("Could not copy reminder message");
+    }
+  }
+
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     const quickActions = [
+      ...(allUnpaidShares.length > 0
+        ? [
+            {
+              id: "act-singil-all",
+              label: "Copy singil for everyone",
+              subtitle: "Copy one group-chat reminder with all unpaid balances",
+              keywords: "singil all everyone group chat gc reminder unpaid",
+              icon: Copy,
+              onSelect: copySingilAll,
+            },
+          ]
+        : []),
       {
         id: "act-new-expense",
         label: "New expense",
@@ -84,7 +125,10 @@ export function CommandPalette({ index }) {
         keywords: "add bill split create",
         icon: Plus,
         shortcut: "N",
-        onSelect: () => go("/expenses?new=1"),
+        onSelect: () => {
+          close();
+          triggerNewRoute(router, pathname, "/expenses", "expense");
+        },
       },
       {
         id: "act-new-payment",
@@ -93,7 +137,10 @@ export function CommandPalette({ index }) {
         keywords: "pay settle bayad",
         icon: HandCoins,
         shortcut: "P",
-        onSelect: () => go("/payments?new=1"),
+        onSelect: () => {
+          close();
+          triggerNewRoute(router, pathname, "/payments", "payment");
+        },
       },
       {
         id: "act-new-member",
@@ -101,7 +148,10 @@ export function CommandPalette({ index }) {
         subtitle: "Add a person you split bills with",
         keywords: "person friend barkada",
         icon: UserPlus,
-        onSelect: () => go("/members?new=1"),
+        onSelect: () => {
+          close();
+          triggerNewRoute(router, pathname, "/members", "member");
+        },
       },
       {
         id: "act-privacy",
@@ -182,7 +232,7 @@ export function CommandPalette({ index }) {
     if (q && navPages.length > 0) out.push({ title: "Go to", items: navPages });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, members, recentExpenses, privacyMode, resolvedTheme]);
+  }, [query, members, recentExpenses, allUnpaidShares, paymentDetails, pathname, privacyMode, resolvedTheme]);
 
   const flatItems = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
@@ -221,6 +271,11 @@ export function CommandPalette({ index }) {
             <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
             <input
               ref={inputRef}
+              role="combobox"
+              aria-expanded={flatItems.length > 0}
+              aria-controls="command-palette-listbox"
+              aria-activedescendant={flatItems[activeIdx] ? `cmd-opt-${flatItems[activeIdx].id}` : undefined}
+              aria-label="Search members, expenses, or actions"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search members, expenses, or actions…"
@@ -232,7 +287,7 @@ export function CommandPalette({ index }) {
           </div>
 
           {/* Results */}
-          <div className="flex-1 overflow-y-auto p-2">
+          <div id="command-palette-listbox" role="listbox" aria-label="Quick jump results" className="flex-1 overflow-y-auto p-2">
             {flatItems.length === 0 ? (
               <div className="px-4 py-10 text-center">
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No matches for “{query}”</p>
@@ -252,8 +307,9 @@ export function CommandPalette({ index }) {
                         const active = idx === activeIdx;
                         const Icon = item.icon;
                         return (
-                          <li key={item.id}>
+                          <li key={item.id} role="presentation">
                             <div
+                              id={`cmd-opt-${item.id}`}
                               role="option"
                               aria-selected={active}
                               onMouseEnter={() => setActiveIdx(idx)}
@@ -330,7 +386,7 @@ export function CommandPalette({ index }) {
                 <kbd className="font-mono">esc</kbd> close
               </span>
             </div>
-            <span>Utang Tracker</span>
+            <span>SplitMate</span>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

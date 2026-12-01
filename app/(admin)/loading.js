@@ -10,14 +10,14 @@ export default function Loading() {
           <Skeleton className="h-10 w-44" />
           <Skeleton className="h-4 w-56" />
         </div>
-        <div className="rounded-2xl bg-white p-4 shadow-hairline">
+        <div className="rounded-2xl bg-white p-4 shadow-hairline dark:bg-slate-900">
           <Skeleton className="h-2 w-full rounded-full" />
           <div className="mt-3 flex justify-between">
             <Skeleton className="h-3.5 w-28" />
             <Skeleton className="h-3.5 w-24" />
           </div>
         </div>
-        <div className="divide-y divide-slate-100 rounded-2xl bg-white shadow-hairline">
+        <div className="divide-y divide-slate-100 rounded-2xl bg-white shadow-hairline dark:divide-slate-800 dark:bg-slate-900">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-3.5">
               <Skeleton className="h-9 w-9 rounded-full" />

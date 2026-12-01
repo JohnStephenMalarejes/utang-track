@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { deletePayment, deletePaymentBatch, settleMember, settleShare } from "@/app/actions/payments";
 import { groupPaymentsByBatch } from "@/lib/calculations/ledger";
 import { useServerAction } from "@/hooks/use-server-action";
+import { useOpenNewTrigger } from "@/hooks/use-new-trigger";
 import { useViewport } from "@/hooks/use-viewport";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
   ListGroup,
   ListRow,
   MobileEmpty,
+  PrivateMoney,
   SearchField,
   SectionLabel,
   UnderlineTabs,
@@ -34,11 +36,13 @@ import {
   groupByDate,
   shortDate,
 } from "@/components/layout/mobile";
+import { maskMoney, useUI } from "@/components/layout/ui-provider";
 import { PaymentFormDialog } from "./payment-form-dialog";
 import { PAGE_SIZE, PAYMENT_METHODS } from "@/lib/constants";
-import { buildSingilMessage, formatDate, formatPHP, sumCents, todayISO } from "@/lib/utils";
+import { buildGroupSingilMessage, buildSingilMessage, formatDate, formatPHP, sumCents, todayISO } from "@/lib/utils";
 
 export function PaymentsView({ ledger, initialOpen = false, initialMemberId = "" }) {
+  const { privacyMode } = useUI();
   const viewport = useViewport(768);
   const showMobile = viewport !== "desktop";
   const showDesktop = viewport !== "mobile";
@@ -133,6 +137,10 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
     setFormOpen(true);
   }
 
+  useOpenNewTrigger("payment", initialOpen, () => {
+    openForm(initialMemberId ? { memberId: initialMemberId, payAll: true } : undefined);
+  });
+
   function toggleBatch(batchId) {
     setExpandedBatches((prev) => {
       const next = new Set(prev);
@@ -159,6 +167,20 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
     }
   }
 
+  async function copySingilAll() {
+    const text = buildGroupSingilMessage({
+      members: ledger.members,
+      shares: allUnpaid,
+      paymentDetails: ledger.paymentDetails,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`Group singil copied (${outstandingByMember.length} ${outstandingByMember.length === 1 ? "person" : "people"})`);
+    } catch {
+      toast.error("Could not copy reminder message");
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -167,7 +189,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
         description="Record what people have paid back. Pay all utang of a person at once or one expense at a time."
         mobileSubtitle={
           outstanding.length > 0
-            ? `${outstanding.length} unpaid ${outstanding.length === 1 ? "share" : "shares"} · ${formatPHP(outstandingTotal)}`
+            ? `${outstanding.length} unpaid ${outstanding.length === 1 ? "share" : "shares"} · ${maskMoney(formatPHP(outstandingTotal), privacyMode)}`
             : "All shares settled"
         }
         mobileActions={
@@ -176,6 +198,11 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
           </IconButton>
         }
       >
+        {outstandingByMember.length > 0 && (
+          <Button variant="outline" onClick={copySingilAll}>
+            <Copy /> Copy singil for all
+          </Button>
+        )}
         <Button onClick={() => openForm({ memberId: memberFilter || null })}>
           <Plus /> Record payment
         </Button>
@@ -267,26 +294,24 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                           {selectedMemberSummary.shareCount} unpaid {selectedMemberSummary.shareCount === 1 ? "expense" : "expenses"}
                         </p>
                       </div>
-                      <p className="tabular shrink-0 text-[18px] font-semibold text-ink">
-                        {formatPHP(selectedMemberSummary.totalRemainingCents)}
-                      </p>
+                      <PrivateMoney cents={selectedMemberSummary.totalRemainingCents} className="shrink-0 text-[18px] font-semibold text-ink" />
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
-                        onClick={() => setToSettleMember(selectedMemberSummary)}
+                        onClick={() => openForm({ memberId: selectedMemberSummary.memberId, payAll: true })}
                         className="press flex h-10 items-center justify-center gap-1.5 rounded-xl bg-ink px-3 text-[13.5px] font-semibold text-white"
                       >
-                        <CheckCheck className="h-4 w-4 text-mint" strokeWidth={2.2} />
-                        Settle all
+                        <HandCoins className="h-4 w-4 text-mint" strokeWidth={2} />
+                        Record payment
                       </button>
                       <button
                         type="button"
-                        onClick={() => openForm({ memberId: selectedMemberSummary.memberId, payAll: true })}
+                        onClick={() => setToSettleMember(selectedMemberSummary)}
                         className="press flex h-10 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 text-[13.5px] font-semibold text-ink"
                       >
-                        <HandCoins className="h-4 w-4 text-ink-muted" strokeWidth={1.9} />
-                        Pay all…
+                        <CheckCheck className="h-4 w-4 text-ink-muted" strokeWidth={2} />
+                        Mark all paid
                       </button>
                     </div>
                     <button
@@ -300,7 +325,22 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                   </div>
                 ) : (
                   <section aria-label="Pay all by person">
-                    <SectionLabel>Pay all by person</SectionLabel>
+                    <SectionLabel
+                      action={
+                        outstandingByMember.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={copySingilAll}
+                            className="press inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-soft"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy singil (all)
+                          </button>
+                        )
+                      }
+                    >
+                      Pay all by person
+                    </SectionLabel>
                     <ListGroup>
                       {outstandingByMember.map((m) => (
                         <div key={m.memberId} className="flex items-center gap-3 px-4 py-3">
@@ -316,17 +356,15 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                                 {m.shareCount} unpaid {m.shareCount === 1 ? "expense" : "expenses"}
                               </p>
                             </div>
-                            <p className="tabular shrink-0 text-[14.5px] font-semibold text-ink">
-                              {formatPHP(m.totalRemainingCents)}
-                            </p>
+                            <PrivateMoney cents={m.totalRemainingCents} className="shrink-0 text-[14.5px] font-semibold text-ink" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => setToSettleMember(m)}
-                            aria-label={`Settle all utang for ${m.memberName}`}
+                            onClick={() => openForm({ memberId: m.memberId, payAll: true })}
+                            aria-label={`Record payment for ${m.memberName}`}
                             className="press shrink-0 rounded-full bg-ink px-3 py-1.5 text-[12px] font-semibold text-white"
                           >
-                            Settle all
+                            Pay all
                           </button>
                         </div>
                       ))}
@@ -352,19 +390,19 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                             </p>
                           </div>
                           <div className="shrink-0 text-right">
-                            <p className="tabular text-[14.5px] font-semibold text-ink">{formatPHP(s.remainingCents)}</p>
+                            <PrivateMoney cents={s.remainingCents} className="block text-[14.5px] font-semibold text-ink" />
                             <p className="tabular text-[11px] text-slate-400">
-                              {s.paidCents > 0 ? `of ${formatPHP(s.owedCents)}` : "unpaid"}
+                              {s.paidCents > 0 ? `of ${maskMoney(formatPHP(s.owedCents), privacyMode)}` : "unpaid"}
                             </p>
                           </div>
                         </button>
                         <button
                           type="button"
-                          onClick={() => setToSettle(s)}
-                          aria-label={`Settle ${s.memberName}'s ${s.expenseDescription}`}
+                          onClick={() => openForm({ shareId: s.id })}
+                          aria-label={`Record payment for ${s.memberName}'s ${s.expenseDescription}`}
                           className="press shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-[12px] font-semibold text-ink"
                         >
-                          Settle
+                          Pay
                         </button>
                       </div>
                     ))}
@@ -414,7 +452,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                 {groupedHistory.map(([date, items]) => (
                   <section key={date} aria-label={dayLabel(date)}>
                     <SectionLabel
-                      action={<span className="tabular text-[12px] font-medium text-slate-400">+{formatPHP(sumCents(items.map((i) => i.amountCents)))}</span>}
+                      action={<PrivateMoney cents={sumCents(items.map((i) => i.amountCents))} prefix="+" className="text-[12px] font-medium text-slate-400" />}
                     >
                       {dayLabel(date)}
                     </SectionLabel>
@@ -433,7 +471,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                           }`}
                           trailing={
                             <div className="shrink-0 text-right">
-                              <span className="tabular block text-[14.5px] font-semibold text-mint-deep">+{formatPHP(entry.amountCents)}</span>
+                              <PrivateMoney cents={entry.amountCents} prefix="+" className="block text-[14.5px] font-semibold text-mint-deep" />
                               {entry.receiptPath && <span className="text-[11px] text-slate-400">Proof attached</span>}
                             </div>
                           }
@@ -492,17 +530,19 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                       <TableCell className="text-right tabular text-muted-foreground">
                         {m.shareCount} {m.shareCount === 1 ? "expense" : "expenses"}
                       </TableCell>
-                      <TableCell className="text-right font-semibold tabular">{formatPHP(m.totalRemainingCents)}</TableCell>
+                      <TableCell className="text-right font-semibold tabular">
+                        <PrivateMoney cents={m.totalRemainingCents} />
+                      </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1.5">
                           <Button size="sm" variant="ghost" onClick={() => copySingilFor(m)} aria-label={`Copy singil for ${m.memberName}`}>
                             <Copy /> <span className="hidden lg:inline">Singil</span>
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => openForm({ memberId: m.memberId, payAll: true })}>
-                            Pay all
+                          <Button size="sm" variant="outline" onClick={() => setToSettleMember(m)} aria-label={`Mark all paid for ${m.memberName}`}>
+                            <CheckCheck /> Mark paid
                           </Button>
-                          <Button size="sm" onClick={() => setToSettleMember(m)} aria-label={`Settle all utang for ${m.memberName}`}>
-                            <CheckCheck /> Settle all
+                          <Button size="sm" onClick={() => openForm({ memberId: m.memberId, payAll: true })}>
+                            <HandCoins /> Pay all
                           </Button>
                         </div>
                       </TableCell>
@@ -520,7 +560,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
               <div className="space-y-1">
                 <CardTitle>Outstanding debts</CardTitle>
                 <CardDescription>
-                  {outstanding.length} unpaid {outstanding.length === 1 ? "share" : "shares"} · {formatPHP(outstandingTotal)}, oldest first
+                  {outstanding.length} unpaid {outstanding.length === 1 ? "share" : "shares"} · {maskMoney(formatPHP(outstandingTotal), privacyMode)}, oldest first
                 </CardDescription>
               </div>
               {selectedMemberSummary && (
@@ -528,15 +568,14 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                   <Button size="sm" variant="ghost" onClick={() => copySingilFor(selectedMemberSummary)}>
                     <Copy /> Copy singil
                   </Button>
+                  <Button size="sm" variant="outline" onClick={() => setToSettleMember(selectedMemberSummary)}>
+                    <CheckCheck /> Mark all paid ({maskMoney(formatPHP(selectedMemberSummary.totalRemainingCents), privacyMode)})
+                  </Button>
                   <Button
                     size="sm"
-                    variant="outline"
                     onClick={() => openForm({ memberId: selectedMemberSummary.memberId, payAll: true })}
                   >
-                    <HandCoins /> Pay all
-                  </Button>
-                  <Button size="sm" onClick={() => setToSettleMember(selectedMemberSummary)}>
-                    <CheckCheck /> Settle all ({formatPHP(selectedMemberSummary.totalRemainingCents)})
+                    <HandCoins /> Record payment
                   </Button>
                 </div>
               )}
@@ -564,9 +603,15 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                         <p>{s.expenseDescription}</p>
                         <p className="text-xs text-muted-foreground">{formatDate(s.expenseDate)}</p>
                       </TableCell>
-                      <TableCell className="hidden text-right tabular md:table-cell">{formatPHP(s.owedCents)}</TableCell>
-                      <TableCell className="hidden text-right tabular md:table-cell">{formatPHP(s.paidCents)}</TableCell>
-                      <TableCell className="text-right font-semibold tabular">{formatPHP(s.remainingCents)}</TableCell>
+                      <TableCell className="hidden text-right tabular md:table-cell">
+                        <PrivateMoney cents={s.owedCents} />
+                      </TableCell>
+                      <TableCell className="hidden text-right tabular md:table-cell">
+                        <PrivateMoney cents={s.paidCents} />
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular">
+                        <PrivateMoney cents={s.remainingCents} />
+                      </TableCell>
                       <TableCell className="hidden sm:table-cell">
                         <StatusBadge status={s.status} />
                       </TableCell>
@@ -575,8 +620,8 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                           <Button size="sm" variant="outline" onClick={() => openForm({ shareId: s.id })}>
                             Pay
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setToSettle(s)} aria-label={`Settle ${s.memberName}'s ${s.expenseDescription}`}>
-                            <CheckCheck /> <span className="hidden lg:inline">Settle</span>
+                          <Button size="sm" variant="ghost" onClick={() => setToSettle(s)} aria-label={`Mark ${s.memberName}'s ${s.expenseDescription} paid`}>
+                            <CheckCheck /> <span className="hidden lg:inline">Mark paid</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -658,7 +703,9 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                               <Badge variant="outline">{entry.paymentMethod}</Badge>
                             </TableCell>
                             <TableCell className="hidden max-w-[14rem] truncate text-muted-foreground lg:table-cell">{entry.notes || "—"}</TableCell>
-                            <TableCell className="text-right font-semibold tabular">{formatPHP(entry.amountCents)}</TableCell>
+                            <TableCell className="text-right font-semibold tabular">
+                              <PrivateMoney cents={entry.amountCents} />
+                            </TableCell>
                             <TableCell>
                               <div className="flex justify-end gap-1">
                                 {entry.receiptPath && (
@@ -670,7 +717,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                                       setReceiptPreview({
                                         path: entry.receiptPath,
                                         title: `Payment proof · ${entry.memberName}`,
-                                        description: `${formatDate(entry.date)} · ${entry.paymentMethod} · ${formatPHP(entry.amountCents)}`,
+                                        description: `${formatDate(entry.date)} · ${entry.paymentMethod} · ${maskMoney(formatPHP(entry.amountCents), privacyMode)}`,
                                       })
                                     }
                                   >
@@ -682,6 +729,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                                     variant="ghost"
                                     size="icon"
                                     aria-label={`Undo bulk payment for ${entry.memberName}`}
+                                    className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
                                     onClick={() => setToDeleteBatch(entry)}
                                   >
                                     <Trash2 />
@@ -691,7 +739,13 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                                     <Button variant="ghost" size="icon" aria-label="Edit payment" onClick={() => openForm({ payment: entry })}>
                                       <Pencil />
                                     </Button>
-                                    <Button variant="ghost" size="icon" aria-label="Delete payment" onClick={() => setToDelete(entry)}>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      aria-label="Delete payment"
+                                      className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                                      onClick={() => setToDelete(entry)}
+                                    >
                                       <Trash2 />
                                     </Button>
                                   </>
@@ -710,13 +764,21 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
                                 </TableCell>
                                 <TableCell className="hidden text-xs text-muted-foreground md:table-cell">{item.paymentMethod}</TableCell>
                                 <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">{item.notes || "—"}</TableCell>
-                                <TableCell className="text-right text-xs font-medium tabular">{formatPHP(item.amountCents)}</TableCell>
+                                <TableCell className="text-right text-xs font-medium tabular">
+                                  <PrivateMoney cents={item.amountCents} />
+                                </TableCell>
                                 <TableCell>
                                   <div className="flex justify-end gap-1">
                                     <Button variant="ghost" size="icon" aria-label="Edit included payment" onClick={() => openForm({ payment: item })}>
                                       <Pencil />
                                     </Button>
-                                    <Button variant="ghost" size="icon" aria-label="Delete included payment" onClick={() => setToDelete(item)}>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      aria-label="Delete included payment"
+                                      className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                                      onClick={() => setToDelete(item)}
+                                    >
                                       <Trash2 />
                                     </Button>
                                   </div>
@@ -752,22 +814,22 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
         title={memberMenu ? memberMenu.memberName : ""}
         description={
           memberMenu
-            ? `${formatPHP(memberMenu.totalRemainingCents)} across ${memberMenu.shareCount} unpaid ${memberMenu.shareCount === 1 ? "expense" : "expenses"}`
+            ? `${maskMoney(formatPHP(memberMenu.totalRemainingCents), privacyMode)} across ${memberMenu.shareCount} unpaid ${memberMenu.shareCount === 1 ? "expense" : "expenses"}`
             : ""
         }
         actions={[
           memberMenu && {
-            label: `Settle all (${formatPHP(memberMenu.totalRemainingCents)})`,
-            description: "Mark all unpaid expenses as paid in full today",
-            icon: CheckCheck,
+            label: `Record payment (${maskMoney(formatPHP(memberMenu.totalRemainingCents), privacyMode)})`,
+            description: "Choose GCash/Cash, partial amount, date, or proof",
+            icon: HandCoins,
             primary: true,
-            onSelect: () => setToSettleMember(memberMenu),
+            onSelect: () => openForm({ memberId: memberMenu.memberId, payAll: true }),
           },
           memberMenu && {
-            label: "Pay all with method, date, or proof",
-            description: "Choose GCash/Cash, partial amount, or screenshot",
-            icon: HandCoins,
-            onSelect: () => openForm({ memberId: memberMenu.memberId, payAll: true }),
+            label: "Mark all paid (Cash today)",
+            description: "Instantly settle all unpaid expenses in full",
+            icon: CheckCheck,
+            onSelect: () => setToSettleMember(memberMenu),
           },
           memberMenu && {
             label: "Copy singil message",
@@ -790,26 +852,26 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
         open={Boolean(shareMenu)}
         onOpenChange={(o) => !o && setShareMenu(null)}
         title={shareMenu ? `${shareMenu.memberName} · ${shareMenu.expenseDescription}` : ""}
-        description={shareMenu ? `${formatPHP(shareMenu.remainingCents)} remaining of ${formatPHP(shareMenu.owedCents)}` : ""}
+        description={shareMenu ? `${maskMoney(formatPHP(shareMenu.remainingCents), privacyMode)} remaining of ${maskMoney(formatPHP(shareMenu.owedCents), privacyMode)}` : ""}
         actions={[
           shareMenu && {
-            label: `Settle ${formatPHP(shareMenu.remainingCents)}`,
-            description: "Mark this share as paid in full today",
-            icon: CheckCheck,
+            label: `Record payment (${maskMoney(formatPHP(shareMenu.remainingCents), privacyMode)})`,
+            description: "Choose payment method, partial amount, or proof",
+            icon: HandCoins,
             primary: true,
-            onSelect: () => setToSettle(shareMenu),
+            onSelect: () => openForm({ shareId: shareMenu.id }),
           },
           shareMenu && {
-            label: "Record partial payment",
-            description: "Enter a custom amount, method, or proof",
-            icon: HandCoins,
-            onSelect: () => openForm({ shareId: shareMenu.id }),
+            label: "Mark paid in full (Cash today)",
+            description: "Instantly mark this share settled",
+            icon: CheckCheck,
+            onSelect: () => setToSettle(shareMenu),
           },
           shareMenu &&
             shareMenuMemberSummary &&
             shareMenuMemberSummary.shareCount > 1 && {
-              label: `Settle all for ${shareMenu.memberName} (${formatPHP(shareMenuMemberSummary.totalRemainingCents)})`,
-              description: `Pay all ${shareMenuMemberSummary.shareCount} unpaid expenses at once`,
+              label: `Mark all paid for ${shareMenu.memberName} (${maskMoney(formatPHP(shareMenuMemberSummary.totalRemainingCents), privacyMode)})`,
+              description: `Settle all ${shareMenuMemberSummary.shareCount} unpaid expenses at once`,
               icon: CheckCheck,
               onSelect: () => setToSettleMember(shareMenuMemberSummary),
             },
@@ -819,7 +881,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
       <ActionSheet
         open={Boolean(paymentMenu)}
         onOpenChange={(o) => !o && setPaymentMenu(null)}
-        title={paymentMenu ? `${formatPHP(paymentMenu.amountCents)} from ${paymentMenu.memberName}` : ""}
+        title={paymentMenu ? `${maskMoney(formatPHP(paymentMenu.amountCents), privacyMode)} from ${paymentMenu.memberName}` : ""}
         description={
           paymentMenu
             ? `${paymentMenu.isBatch ? `Bulk (${paymentMenu.items.length} expenses)` : paymentMenu.expenseDescription} · ${paymentMenu.paymentMethod} · ${formatDate(paymentMenu.date)}`
@@ -833,7 +895,7 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
               setReceiptPreview({
                 path: paymentMenu.receiptPath,
                 title: `Payment proof · ${paymentMenu.memberName}`,
-                description: `${formatDate(paymentMenu.date)} · ${paymentMenu.paymentMethod} · ${formatPHP(paymentMenu.amountCents)}`,
+                description: `${formatDate(paymentMenu.date)} · ${paymentMenu.paymentMethod} · ${maskMoney(formatPHP(paymentMenu.amountCents), privacyMode)}`,
               }),
           },
           paymentMenu &&

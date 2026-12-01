@@ -6,14 +6,14 @@ import { UIProvider } from "@/components/layout/ui-provider";
 import "./globals.css";
 
 export const metadata = {
-  title: { default: "Utang Tracker", template: "%s · Utang Tracker" },
+  title: { default: "SplitMate", template: "%s · SplitMate" },
   description: "Track shared expenses, who owes what, and who has paid.",
-  applicationName: "Utang Tracker",
+  applicationName: "SplitMate",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Utang Tracker",
+    title: "SplitMate",
   },
   formatDetection: {
     telephone: false,
@@ -39,7 +39,7 @@ export default function RootLayout({ children }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: INIT_UI_SCRIPT }} />
       </head>
-      <body className="min-h-screen font-sans">
+      <body className="min-h-dvh font-sans">
         <UIProvider>
           <PwaRegister />
           {children}

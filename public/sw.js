@@ -1,5 +1,6 @@
-const CACHE_NAME = "utang-tracker-v2";
+const CACHE_NAME = "splitmate-v3";
 const STATIC_ASSETS = [
+  "/logo-mark.svg",
   "/logo-mark.png",
   "/logo-full.png",
   "/icon-192.png",

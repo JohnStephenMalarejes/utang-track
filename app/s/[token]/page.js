@@ -4,7 +4,7 @@ import { sumCents, toCents } from "@/lib/utils/money";
 import { PublicStatement } from "@/components/share/public-statement";
 
 export const metadata = {
-  title: "Utang Statement",
+  title: "SplitMate Statement",
   robots: { index: false, follow: false },
 };
 

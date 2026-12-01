@@ -7,6 +7,7 @@ import { ChevronRight, Copy, HandCoins, Pencil, Plus, Search, Trash2, Users } fr
 import { toast } from "sonner";
 import { deleteMember } from "@/app/actions/members";
 import { useServerAction } from "@/hooks/use-server-action";
+import { useOpenNewTrigger } from "@/hooks/use-new-trigger";
 import { useViewport } from "@/hooks/use-viewport";
 import { maskMoney, useUI } from "@/components/layout/ui-provider";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ import {
 } from "@/components/layout/mobile";
 import { MemberFormDialog } from "./member-form-dialog";
 import { PAGE_SIZE } from "@/lib/constants";
-import { buildLedgerPdf, buildSingilMessage, formatDate, formatPHP, todayISO } from "@/lib/utils";
+import { buildGroupSingilMessage, buildLedgerPdf, buildSingilMessage, formatDate, formatPHP, todayISO } from "@/lib/utils";
 
 export function MembersView({ ledger, initialOpen = false }) {
   const { members } = ledger;
@@ -66,6 +67,8 @@ export function MembersView({ ledger, initialOpen = false }) {
     setFormOpen(true);
   }
 
+  useOpenNewTrigger("member", initialOpen, () => openForm());
+
   function askDelete(member) {
     if (member.expenseCount > 0 || member.paymentCount > 0) {
       toast.error(
@@ -95,6 +98,22 @@ export function MembersView({ ledger, initialOpen = false }) {
     }
   }
 
+  const debtorsCount = useMemo(() => members.filter((m) => m.balanceCents > 0).length, [members]);
+
+  async function copySingilAll() {
+    const text = buildGroupSingilMessage({
+      members,
+      shares: ledger.shares,
+      paymentDetails: ledger.paymentDetails,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`Group singil copied (${debtorsCount} ${debtorsCount === 1 ? "person" : "people"})`);
+    } catch {
+      toast.error("Could not copy reminder message");
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -112,8 +131,8 @@ export function MembersView({ ledger, initialOpen = false }) {
               <PdfExportButton
                 compact
                 label="Export balances"
-                filename={`utang-tracker-members-${todayISO()}.pdf`}
-                shareTitle="Utang Tracker Member Balances"
+                filename={`splitmate-members-${todayISO()}.pdf`}
+                shareTitle="SplitMate Member Balances"
                 getPdfBytes={() =>
                   buildLedgerPdf({
                     title: "Member Balances",
@@ -131,10 +150,15 @@ export function MembersView({ ledger, initialOpen = false }) {
           </>
         }
       >
+        {ledger.totals.outstandingCents > 0 && (
+          <Button variant="outline" onClick={copySingilAll}>
+            <Copy /> Copy singil for all
+          </Button>
+        )}
         {filtered.length > 0 && (
           <PdfExportButton
-            filename={`utang-tracker-members-${todayISO()}.pdf`}
-            shareTitle="Utang Tracker Member Balances"
+            filename={`splitmate-members-${todayISO()}.pdf`}
+            shareTitle="SplitMate Member Balances"
             getPdfBytes={() =>
               buildLedgerPdf({
                 title: "Member Balances",
@@ -173,6 +197,17 @@ export function MembersView({ ledger, initialOpen = false }) {
               placeholder="Search people…"
               aria-label="Search members"
             />
+
+            {ledger.totals.outstandingCents > 0 && (
+              <button
+                type="button"
+                onClick={copySingilAll}
+                className="press flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-[13.5px] font-medium text-ink shadow-hairline"
+              >
+                <Copy className="h-4 w-4 text-ink-muted" strokeWidth={1.9} />
+                Copy singil for everyone ({debtorsCount})
+              </button>
+            )}
 
             {filtered.length === 0 ? (
               <ListGroup>
@@ -303,7 +338,13 @@ export function MembersView({ ledger, initialOpen = false }) {
                           <Button variant="ghost" size="icon" aria-label={`Edit ${m.name}`} onClick={() => openForm(m)}>
                             <Pencil />
                           </Button>
-                          <Button variant="ghost" size="icon" aria-label={`Delete ${m.name}`} onClick={() => askDelete(m)}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Delete ${m.name}`}
+                            className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                            onClick={() => askDelete(m)}
+                          >
                             <Trash2 />
                           </Button>
                         </div>

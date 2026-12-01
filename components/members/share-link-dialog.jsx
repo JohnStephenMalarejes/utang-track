@@ -69,7 +69,7 @@ export function ShareLinkDialog({ open, onOpenChange, member }) {
           {token ? (
             <>
               <div className="flex gap-2">
-                <Input readOnly value={shareUrl} aria-label="Shareable statement URL" className="bg-slate-50 font-mono text-xs" />
+                <Input readOnly value={shareUrl} aria-label="Shareable statement URL" className="bg-slate-50 font-mono text-xs dark:bg-slate-800/70" />
                 <Button type="button" onClick={copyUrl} className="shrink-0">
                   {copied ? <Check /> : <Copy />}
                   {copied ? "Copied" : "Copy"}
@@ -89,7 +89,7 @@ export function ShareLinkDialog({ open, onOpenChange, member }) {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                  className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50 dark:hover:text-red-300"
                   disabled={pending}
                   onClick={handleRevoke}
                 >
@@ -98,7 +98,7 @@ export function ShareLinkDialog({ open, onOpenChange, member }) {
               </div>
             </>
           ) : (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center">
+            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center dark:border-slate-700 dark:bg-slate-800/40">
               <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-hairline">
                 <Link2 className="h-5 w-5" />
               </div>

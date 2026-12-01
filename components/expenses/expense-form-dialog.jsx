@@ -66,7 +66,7 @@ function fromExpense(expense, members, { asDuplicate = false } = {}) {
   };
 }
 
-export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplicateFrom = null }) {
+export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplicateFrom = null, onSaved }) {
   const editing = Boolean(expense);
   const { members, expenses = [] } = ledger;
   const [form, setForm] = useState(blank);
@@ -222,7 +222,10 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
         }),
       {
         success: editing ? "Expense updated" : duplicateFrom ? "Expense duplicated" : "Expense added",
-        onSuccess: () => onOpenChange(false),
+        onSuccess: () => {
+          onOpenChange(false);
+          onSaved?.(!editing);
+        },
         silentError: true,
         onError: (r) => setError(r.error),
       }
@@ -264,7 +267,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                       key={tpl.id}
                       type="button"
                       onClick={() => applyTemplate(tpl)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white"
                     >
                       <span className="max-w-[10rem] truncate">{tpl.description}</span>
                       <span className="tabular text-[11px] text-slate-400">{formatPHP(tpl.totalCents)}</span>
@@ -275,7 +278,12 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Description" htmlFor="exp-desc" className="sm:col-span-2">
+              <Field
+                label="Description"
+                htmlFor="exp-desc"
+                className="sm:col-span-2"
+                error={submitted && !form.description.trim() ? "Enter a description" : undefined}
+              >
                 <Input
                   id="exp-desc"
                   value={form.description}
@@ -285,8 +293,8 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                   aria-invalid={submitted && !form.description.trim()}
                 />
               </Field>
-              <Field label="Date" htmlFor="exp-date">
-                <Input id="exp-date" type="date" value={form.date} onChange={(e) => update({ date: e.target.value })} />
+              <Field label="Date" htmlFor="exp-date" error={submitted && !form.date ? "Select a date" : undefined}>
+                <Input id="exp-date" type="date" value={form.date} onChange={(e) => update({ date: e.target.value })} aria-invalid={submitted && !form.date} />
               </Field>
               <Field label="Category" htmlFor="exp-cat">
                 <Select id="exp-cat" value={form.category} onChange={(e) => update({ category: e.target.value })}>
@@ -295,7 +303,11 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                   ))}
                 </Select>
               </Field>
-              <Field label="Total amount" htmlFor="exp-total">
+              <Field
+                label="Total amount"
+                htmlFor="exp-total"
+                error={submitted && (totalCents === null || totalCents <= 0) ? "Enter an amount above ₱0.00" : undefined}
+              >
                 <MoneyInput id="exp-total" value={form.total} onChange={(e) => update({ total: e.target.value })} aria-invalid={submitted && !totalCents} />
               </Field>
               <Field label="Who paid the original bill?" htmlFor="exp-paid" hint="Pick “You” if you paid the bill yourself">
@@ -314,7 +326,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
               <fieldset className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <legend className="text-[13px] font-medium">Participants and shares</legend>
-                  <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Splitting method">
+                  <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800" role="group" aria-label="Splitting method">
                     {[
                       ["equal", "Equal split"],
                       ["custom", "Custom split"],
@@ -326,7 +338,9 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                         onClick={() => switchMode(value)}
                         className={cn(
                           "rounded px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600",
-                          form.mode === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                          form.mode === value
+                            ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
+                            : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
                         )}
                       >
                         {label}
@@ -407,7 +421,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                   </div>
                 )}
 
-                <ul className="divide-y rounded-xl border border-slate-200 md:rounded-lg">
+                <ul className="divide-y rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800 md:rounded-lg">
                   <li className="flex items-center justify-between gap-3 bg-muted/30 px-3.5 py-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Checkbox

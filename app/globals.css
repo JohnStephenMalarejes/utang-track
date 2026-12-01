@@ -94,15 +94,23 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     touch-action: pan-x pan-y;
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
   }
   body {
     @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
     font-feature-settings: "cv11", "ss01";
     touch-action: pan-x pan-y;
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
     -webkit-user-select: none;
     user-select: none;
+  }
+  @media (max-width: 1023px) {
+    html:has([data-admin-shell="true"]),
+    body:has([data-admin-shell="true"]) {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
   }
   input,
   textarea,

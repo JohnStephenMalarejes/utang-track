@@ -23,11 +23,13 @@ import {
   ListGroup,
   ListRow,
   MobileEmpty,
+  PrivateMoney,
   SectionLabel,
   StatusText,
   UnderlineTabs,
   shortDate,
 } from "@/components/layout/mobile";
+import { maskMoney, useUI } from "@/components/layout/ui-provider";
 import { categoryTotals, expenseEntries, summarize, total } from "@/lib/calculations/analytics";
 import { statusFor } from "@/lib/calculations/ledger";
 import { buildLedgerPdf, formatDate, formatPHP, sumCents, todayISO } from "@/lib/utils";
@@ -59,6 +61,7 @@ function Stat({ label, value, hint }) {
 }
 
 export function ReportsView({ ledger }) {
+  const { privacyMode } = useUI();
   const viewport = useViewport(768);
   const showMobile = viewport !== "desktop";
   const showDesktop = viewport !== "mobile";
@@ -133,13 +136,13 @@ export function ReportsView({ ledger }) {
         eyebrow="Insights"
         title="Reports"
         description="Summaries, balances and trends for any date range."
-        mobileSubtitle={`${scoped.length} ${scoped.length === 1 ? "bill" : "bills"} · ${formatPHP(total(entries))} spent`}
+        mobileSubtitle={`${scoped.length} ${scoped.length === 1 ? "bill" : "bills"} · ${maskMoney(formatPHP(total(entries)), privacyMode)} spent`}
         mobileActions={
           <PdfExportButton
             compact
             label="Export report"
-            filename={`utang-tracker-report-${todayISO()}.pdf`}
-            shareTitle="Utang Tracker Report"
+            filename={`splitmate-report-${todayISO()}.pdf`}
+            shareTitle="SplitMate Report"
             getPdfBytes={() =>
               buildLedgerPdf({
                 members: ledger.members.filter((m) => !memberId || m.id === memberId),
@@ -152,8 +155,8 @@ export function ReportsView({ ledger }) {
         }
       >
         <PdfExportButton
-          filename={`utang-tracker-report-${todayISO()}.pdf`}
-          shareTitle="Utang Tracker Report"
+          filename={`splitmate-report-${todayISO()}.pdf`}
+          shareTitle="SplitMate Report"
           getPdfBytes={() =>
             buildLedgerPdf({
               members: ledger.members.filter((m) => !memberId || m.id === memberId),
@@ -329,7 +332,7 @@ export function ReportsView({ ledger }) {
                       leading={<Avatar name={p.memberName} id={p.memberId} />}
                       title={p.memberName}
                       subtitle={`${p.expenseDescription} · ${shortDate(p.date)}`}
-                      trailing={<span className="tabular shrink-0 text-[14.5px] font-semibold text-mint-deep">+{formatPHP(p.amountCents)}</span>}
+                      trailing={<PrivateMoney cents={p.amountCents} prefix="+" className="shrink-0 text-[14.5px] font-semibold text-mint-deep" />}
                     />
                   ))
                 )}
@@ -347,7 +350,7 @@ export function ReportsView({ ledger }) {
                   <CardTitle>Expense summary</CardTitle>
                   <CardDescription>Spending grouped by day, week (Mon–Sun) or month</CardDescription>
                 </div>
-                <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Group by">
+                <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800" role="group" aria-label="Group by">
                   {GRANULARITY.map(([value, label]) => (
                     <button
                       key={value}
@@ -355,7 +358,9 @@ export function ReportsView({ ledger }) {
                       aria-pressed={granularity === value}
                       onClick={() => setGranularity(value)}
                       className={`rounded px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
-                        granularity === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                        granularity === value
+                          ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
+                          : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
                       }`}
                     >
                       {label}
@@ -382,7 +387,9 @@ export function ReportsView({ ledger }) {
                           <TableRow key={r.key}>
                             <TableCell>{r.label}</TableCell>
                             <TableCell className="text-right tabular">{r.count}</TableCell>
-                            <TableCell className="text-right font-semibold tabular">{formatPHP(r.totalCents)}</TableCell>
+                            <TableCell className="text-right font-semibold tabular">
+                              <PrivateMoney cents={r.totalCents} />
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -390,7 +397,9 @@ export function ReportsView({ ledger }) {
                         <TableRow className="hover:bg-transparent">
                           <TableCell className="font-semibold">Total</TableCell>
                           <TableCell className="text-right font-semibold tabular">{sumCents(periods.map((r) => r.count))}</TableCell>
-                          <TableCell className="text-right font-semibold tabular">{formatPHP(sumCents(periods.map((r) => r.totalCents)))}</TableCell>
+                          <TableCell className="text-right font-semibold tabular">
+                            <PrivateMoney cents={sumCents(periods.map((r) => r.totalCents))} />
+                          </TableCell>
                         </TableRow>
                       </TableFooter>
                     </Table>
@@ -422,7 +431,9 @@ export function ReportsView({ ledger }) {
                       <TableRow key={c.category}>
                         <TableCell>{c.category}</TableCell>
                         <TableCell className="text-right tabular text-muted-foreground">{((c.totalCents / (total(entries) || 1)) * 100).toFixed(1)}%</TableCell>
-                        <TableCell className="text-right font-semibold tabular">{formatPHP(c.totalCents)}</TableCell>
+                        <TableCell className="text-right font-semibold tabular">
+                          <PrivateMoney cents={c.totalCents} />
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -457,9 +468,15 @@ export function ReportsView({ ledger }) {
                               {b.name}
                             </Link>
                           </TableCell>
-                          <TableCell className="hidden text-right tabular sm:table-cell">{formatPHP(b.assigned)}</TableCell>
-                          <TableCell className="hidden text-right tabular sm:table-cell">{formatPHP(b.paid)}</TableCell>
-                          <TableCell className="text-right font-semibold tabular">{formatPHP(b.balance)}</TableCell>
+                          <TableCell className="hidden text-right tabular sm:table-cell">
+                            <PrivateMoney cents={b.assigned} />
+                          </TableCell>
+                          <TableCell className="hidden text-right tabular sm:table-cell">
+                            <PrivateMoney cents={b.paid} />
+                          </TableCell>
+                          <TableCell className="text-right font-semibold tabular">
+                            <PrivateMoney cents={b.balance} />
+                          </TableCell>
                           <TableCell className="hidden md:table-cell">
                             <StatusBadge status={b.status} />
                           </TableCell>
@@ -495,7 +512,9 @@ export function ReportsView({ ledger }) {
                           <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(p.date)}</TableCell>
                           <TableCell className="font-medium">{p.memberName}</TableCell>
                           <TableCell className="hidden sm:table-cell">{p.expenseDescription}</TableCell>
-                          <TableCell className="text-right font-semibold tabular">{formatPHP(p.amountCents)}</TableCell>
+                          <TableCell className="text-right font-semibold tabular">
+                            <PrivateMoney cents={p.amountCents} />
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
