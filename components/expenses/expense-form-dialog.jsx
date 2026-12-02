@@ -2,22 +2,132 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Loader2, Sparkles, Users } from "lucide-react";
+import { format, isToday, isYesterday, parseISO } from "date-fns";
+import {
+  AlertTriangle,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Cookie,
+  Croissant,
+  Dumbbell,
+  History,
+  Loader2,
+  NotebookPen,
+  Receipt,
+  Soup,
+  Tag,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
 import { saveExpense } from "@/app/actions/expenses";
 import { useServerAction } from "@/hooks/use-server-action";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input, MoneyInput } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select } from "@/components/ui/select";
-import { Field } from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
 import { ReceiptUpload } from "@/components/ui/receipt-upload";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { avatarColor } from "@/components/layout/avatar";
+import { Avatar, avatarColor } from "@/components/layout/avatar";
 import { CATEGORIES } from "@/lib/constants";
-import { centsToDecimal, cn, evaluateMoneyExpression, formatPHP, parseAmount, splitEqual, sumCents, todayISO } from "@/lib/utils";
+import {
+  centsToDecimal,
+  cn,
+  evaluateMoneyExpression,
+  formatPHP,
+  haptic,
+  hasMathExpression,
+  parseAmount,
+  splitEqual,
+  sumCents,
+  todayISO,
+} from "@/lib/utils";
 
 const parseMoneyField = (raw) => parseAmount(raw) ?? evaluateMoneyExpression(raw);
+
+const CATEGORY_ICONS = {
+  Breakfast: Croissant,
+  Lunch: Soup,
+  Dinner: UtensilsCrossed,
+  Snack: Cookie,
+  "Pre-workout": Dumbbell,
+  Other: Tag,
+};
+
+function dateLabel(iso) {
+  if (!iso) return "Pick a date";
+  try {
+    const d = parseISO(iso);
+    if (isToday(d)) return "Today";
+    if (isYesterday(d)) return "Yesterday";
+    return format(d, d.getFullYear() === new Date().getFullYear() ? "EEE, MMM d" : "MMM d, yyyy");
+  } catch {
+    return iso;
+  }
+}
+
+// Shared look for the inline "property" pills (payer, date) and secondary actions.
+const pillClass =
+  "relative inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-800 shadow-[0_1px_0_rgb(15_23_42/0.03)] transition-colors hover:border-slate-300 hover:bg-slate-50 focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:focus-within:ring-white/10";
+
+const ghostPillClass =
+  "press inline-flex h-9 items-center gap-1.5 rounded-full border border-dashed border-slate-300 px-3 text-[13px] font-medium text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-800/60 dark:hover:text-white";
+
+function YouAvatar() {
+  return (
+    <span
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[10.5px] font-semibold tracking-wide text-white dark:bg-slate-200 dark:text-[#0b1120]"
+      aria-hidden="true"
+    >
+      You
+    </span>
+  );
+}
+
+/** One selectable participant row. The toggle and the amount input are siblings so nothing interactive is nested. */
+function PersonRow({ avatar, name, checked, onToggle, badge, hint, mode, cents, customValue, onCustomChange, invalid }) {
+  return (
+    <li className={cn("flex items-center gap-3 px-2.5 py-1.5 transition-colors sm:px-3", !checked && "bg-slate-50/70 dark:bg-slate-950/30")}>
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        onClick={() => onToggle(!checked)}
+        className="tap flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+      >
+        <span
+          className={cn(
+            "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors",
+            checked ? "border-ink bg-ink text-white" : "border-slate-300 bg-white dark:border-slate-600"
+          )}
+          aria-hidden="true"
+        >
+          {checked && <Check className="h-3 w-3" strokeWidth={3.2} />}
+        </span>
+        <span className={cn("transition-opacity", !checked && "opacity-45 grayscale")}>{avatar}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <span className={cn("truncate text-[14px] font-medium", checked ? "text-slate-900" : "text-slate-500")}>{name}</span>
+            {badge && (
+              <span className="shrink-0 rounded-[4px] bg-mint-soft px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.06em] text-mint-deep">
+                {badge}
+              </span>
+            )}
+          </span>
+          {hint && checked && <span className="mt-0.5 block truncate text-[12px] text-slate-500">{hint}</span>}
+        </span>
+      </button>
+      {checked &&
+        (mode === "equal" ? (
+          <span className="tabular shrink-0 pr-1 text-[14px] font-medium text-slate-900">{cents ? formatPHP(cents) : "—"}</span>
+        ) : (
+          <div className="w-32 shrink-0 sm:w-36">
+            <MoneyInput aria-label={`Share for ${name}`} value={customValue ?? ""} onChange={onCustomChange} aria-invalid={invalid} className="h-9 md:h-8" />
+          </div>
+        ))}
+    </li>
+  );
+}
 
 const blank = (defaultDate = "") => ({
   description: "",
@@ -65,13 +175,14 @@ function fromExpense(expense, members, { asDuplicate = false } = {}) {
     custom,
   };
 }
-
 export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplicateFrom = null, defaultDate = "", onSaved }) {
   const editing = Boolean(expense);
   const { members, expenses = [] } = ledger;
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [showNote, setShowNote] = useState(false);
+  const [showReceipt, setShowReceipt] = useState(false);
   const { pending, run } = useServerAction();
 
   // Up to 4 unique recent bills as 1-tap quick templates when adding a new expense
@@ -93,13 +204,14 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
 
   useEffect(() => {
     if (open) {
-      if (expense) {
-        setForm(fromExpense(expense, members));
-      } else if (duplicateFrom) {
-        setForm(fromExpense(duplicateFrom, members, { asDuplicate: true }));
-      } else {
-        setForm(blank(defaultDate));
-      }
+      const next = expense
+        ? fromExpense(expense, members)
+        : duplicateFrom
+          ? fromExpense(duplicateFrom, members, { asDuplicate: true })
+          : blank(defaultDate);
+      setForm(next);
+      setShowNote(Boolean(next.notes));
+      setShowReceipt(Boolean(next.receiptPath));
       setError("");
       setSubmitted(false);
     }
@@ -149,6 +261,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
   const sharesTotal = (form.includeUser ? (userShareCents ?? 0) : 0) + sumCents(participants.map((m) => shareCents[m.id] ?? 0));
   const diff = totalCents ? totalCents - sharesTotal : 0;
   const mismatch = form.mode === "custom" && totalCents !== null && participants.length > 0 && diff !== 0;
+
 
   function toggle(id, checked) {
     update({
@@ -205,7 +318,10 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
     e.preventDefault();
     setSubmitted(true);
     const problem = validate();
-    if (problem) return setError(problem);
+    if (problem) {
+      haptic("medium");
+      return setError(problem);
+    }
     setError("");
     run(
       () =>
@@ -223,6 +339,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
       {
         success: editing ? "Expense updated" : duplicateFrom ? "Expense duplicated" : "Expense added",
         onSuccess: () => {
+          haptic("success");
           onOpenChange(false);
           onSaved?.(!editing);
         },
@@ -232,115 +349,276 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
     );
   }
 
+  // ---------- View-only derived values ----------
+  const categoryOptions = CATEGORIES.includes(form.category) ? CATEGORIES : [...CATEGORIES, form.category];
+  const payer = members.find((m) => m.id === form.paidBy);
+  const payerName = payer ? payer.name : "You";
+  const totalIsExpr = hasMathExpression(form.total);
+  const totalPreview = totalIsExpr ? evaluateMoneyExpression(form.total) : null;
+  const totalInvalid = submitted && (totalCents === null || totalCents <= 0);
+  const descInvalid = submitted && !form.description.trim();
+  const totalLen = String(form.total ?? "").length;
+  const amountSize = totalLen > 12 ? "text-[30px]" : totalLen > 9 ? "text-[36px]" : "text-[44px] sm:text-[42px]";
+  const perHead = form.mode === "equal" && totalCents > 0 && splitCount > 0 ? splitEqual(totalCents, splitCount)[0] : null;
+  const allSelected = form.includeUser && members.length > 0 && members.every((m) => form.selected[m.id]);
+
+  function resolveTotal() {
+    if (totalIsExpr && totalPreview !== null) update({ total: centsToDecimal(totalPreview) });
+  }
+
+  function openDatePicker(e) {
+    try {
+      e.currentTarget.showPicker?.();
+    } catch {
+      /* older browsers fall back to the native focus behaviour */
+    }
+  }
+
+  let footerDetail = "";
+  if (totalCents > 0) {
+    if (splitCount === 0) footerDetail = "No one selected";
+    else if (form.mode === "equal") footerDetail = `${perHead ? formatPHP(perHead) : "—"} each · ${splitCount} ${splitCount === 1 ? "person" : "people"}`;
+    else if (diff === 0) footerDetail = "Fully assigned";
+    else footerDetail = diff > 0 ? `${formatPHP(diff)} unassigned` : `${formatPHP(-diff)} over`;
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg" locked>
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit expense" : duplicateFrom ? "Duplicate expense" : "Add expense"}</DialogTitle>
+            <DialogTitle>{editing ? "Edit expense" : duplicateFrom ? "Duplicate expense" : "New expense"}</DialogTitle>
             <DialogDescription>
               {duplicateFrom
                 ? "Pre-filled from a previous bill with today’s date. Adjust anything you need."
-                : "Record a bill and decide who owes what."}
+                : editing
+                  ? "Changes update everyone’s balance right away."
+                  : "Record a bill and decide who owes what."}
             </DialogDescription>
           </DialogHeader>
 
-          <DialogBody className="space-y-5">
+          <DialogBody className="p-0 sm:p-0">
             {members.length === 0 ? (
-              <p className="rounded-md bg-muted px-3 py-2.5 text-sm text-muted-foreground">
-                You need at least one member before you can record an expense.{" "}
-                <Link href="/members?new=1" className="font-medium text-accent-strong underline">
-                  Add a member
-                </Link>
-              </p>
+              <div className="mx-5 mt-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 sm:mx-6">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>
+                  You need at least one member before you can record an expense.{" "}
+                  <Link href="/members?new=1" className="font-semibold underline underline-offset-2">
+                    Add a member
+                  </Link>
+                </p>
+              </div>
             ) : null}
 
-            {!editing && !duplicateFrom && recentTemplates.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Quick fill from recent
-                </p>
-                <div className="flex flex-wrap gap-1.5">
+            {/* ---------- Amount + description (hero) ---------- */}
+            <section className="border-b border-slate-100 px-5 pb-5 pt-4 dark:border-slate-800 sm:px-6 sm:pt-5">
+              {!editing && !duplicateFrom && recentTemplates.length > 0 && (
+                <div className="no-scrollbar -mx-5 mb-4 flex items-center gap-1.5 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+                  <span className="mr-1 inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-slate-500">
+                    <History className="h-3.5 w-3.5" aria-hidden="true" />
+                    Recent
+                  </span>
                   {recentTemplates.map((tpl) => (
                     <button
                       key={tpl.id}
                       type="button"
                       onClick={() => applyTemplate(tpl)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white"
+                      className="press inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-[12px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:border-slate-700"
                     >
-                      <span className="max-w-[10rem] truncate">{tpl.description}</span>
-                      <span className="tabular text-[11px] text-slate-400">{formatPHP(tpl.totalCents)}</span>
+                      <span className="max-w-[9rem] truncate">{tpl.description}</span>
+                      <span className="tabular text-[11px] text-slate-500">{formatPHP(tpl.totalCents)}</span>
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field
-                label="Description"
-                htmlFor="exp-desc"
-                className="sm:col-span-2"
-                error={submitted && !form.description.trim() ? "Enter a description" : undefined}
-              >
-                <Input
-                  id="exp-desc"
-                  value={form.description}
-                  onChange={(e) => update({ description: e.target.value })}
-                  maxLength={200}
-                  placeholder="e.g. Chicken inasal at Mang Inasal"
-                  aria-invalid={submitted && !form.description.trim()}
+              <label htmlFor="exp-total" className="eyebrow">
+                Total amount
+              </label>
+              <div className="mt-1.5 flex items-baseline gap-1.5">
+                <span
+                  className={cn(
+                    "select-none font-medium leading-none transition-colors",
+                    amountSize,
+                    totalCents > 0 ? "text-slate-400 dark:text-slate-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                  aria-hidden="true"
+                >
+                  ₱
+                </span>
+                <input
+                  id="exp-total"
+                  value={form.total}
+                  onChange={(e) => update({ total: e.target.value })}
+                  onBlur={resolveTotal}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && totalIsExpr && totalPreview !== null) {
+                      e.preventDefault();
+                      resolveTotal();
+                    }
+                  }}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  aria-invalid={totalInvalid}
+                  aria-describedby="exp-total-help"
+                  className={cn(
+                    "w-full min-w-0 border-0 bg-transparent p-0 font-semibold leading-none tracking-[-0.035em] text-slate-900 caret-teal-600 outline-none placeholder:text-slate-300 focus:ring-0 dark:placeholder:text-slate-600 [font-variant-numeric:tabular-nums]",
+                    amountSize,
+                    totalInvalid && "text-red-600 dark:text-red-400"
+                  )}
                 />
-              </Field>
-              <Field label="Date" htmlFor="exp-date" error={submitted && !form.date ? "Select a date" : undefined}>
-                <Input id="exp-date" type="date" value={form.date} onChange={(e) => update({ date: e.target.value })} aria-invalid={submitted && !form.date} />
-              </Field>
-              <Field label="Category" htmlFor="exp-cat">
-                <Select id="exp-cat" value={form.category} onChange={(e) => update({ category: e.target.value })}>
-                  {CATEGORIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field
-                label="Total amount"
-                htmlFor="exp-total"
-                error={submitted && (totalCents === null || totalCents <= 0) ? "Enter an amount above ₱0.00" : undefined}
-              >
-                <MoneyInput id="exp-total" value={form.total} onChange={(e) => update({ total: e.target.value })} aria-invalid={submitted && !totalCents} />
-              </Field>
-              <Field label="Who paid the original bill?" htmlFor="exp-paid" hint="Pick “You” if you paid the bill yourself">
-                <Select id="exp-paid" value={form.paidBy} onChange={(e) => update({ paidBy: e.target.value })}>
-                  <option value="">You (Administrator)</option>
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
+              </div>
+              <div id="exp-total-help" className="mt-1.5 min-h-[18px] text-[12px]">
+                {totalIsExpr ? (
+                  totalPreview !== null ? (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={resolveTotal}
+                      className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-1.5 py-0.5 font-medium text-teal-800 hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300"
+                    >
+                      = <span className="tabular font-semibold">{formatPHP(totalPreview)}</span>
+                      <span className="text-[11px] opacity-70">· Enter to apply</span>
+                    </button>
+                  ) : (
+                    <span className="text-slate-400">Finish the expression…</span>
+                  )
+                ) : totalInvalid ? (
+                  <span className="font-medium text-red-600 dark:text-red-400" role="alert">
+                    Enter an amount above ₱0.00
+                  </span>
+                ) : (
+                  <span className="text-slate-400 dark:text-slate-500">Tip: you can type math like 145+35</span>
+                )}
+              </div>
 
+              <label htmlFor="exp-desc" className="sr-only">
+                Description
+              </label>
+              <input
+                id="exp-desc"
+                value={form.description}
+                onChange={(e) => update({ description: e.target.value })}
+                maxLength={200}
+                autoComplete="off"
+                placeholder="What was it for? e.g. Inasal lunch"
+                aria-invalid={descInvalid}
+                className={cn(
+                  "mt-3 w-full border-0 border-b bg-transparent px-0 pb-2 pt-1 text-[17px] font-medium text-slate-900 outline-none transition-colors placeholder:font-normal placeholder:text-slate-400 focus:ring-0 dark:placeholder:text-slate-500 sm:text-[16px]",
+                  descInvalid ? "border-red-500" : "border-slate-200 focus:border-slate-900 dark:border-slate-700 dark:focus:border-slate-300"
+                )}
+              />
+              {descInvalid && (
+                <p className="mt-1.5 text-[12px] font-medium text-red-600 dark:text-red-400" role="alert">
+                  Enter a description
+                </p>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <label className={pillClass}>
+                  <span className="sr-only">Who paid the original bill?</span>
+                  <span className="font-normal text-slate-500">Paid by</span>
+                  <span className="max-w-[9rem] truncate">{payerName}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <select
+                    id="exp-paid"
+                    value={form.paidBy}
+                    onChange={(e) => update({ paidBy: e.target.value })}
+                    className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full text-[16px] opacity-0"
+                  >
+                    <option value="">You (Administrator)</option>
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className={cn(pillClass, submitted && !form.date && "border-red-500")}>
+                  <CalendarDays className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                  <span>{dateLabel(form.date)}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <input
+                    id="exp-date"
+                    type="date"
+                    value={form.date}
+                    onChange={(e) => update({ date: e.target.value })}
+                    onClick={openDatePicker}
+                    aria-label="Expense date"
+                    aria-invalid={submitted && !form.date}
+                    className="absolute inset-0 h-full w-full cursor-pointer rounded-full opacity-0"
+                  />
+                </label>
+              </div>
+            </section>
+
+            {/* ---------- Category ---------- */}
+            <section className="space-y-2.5 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
+              <p className="eyebrow" id="exp-cat-label">
+                Category
+              </p>
+              <div
+                role="radiogroup"
+                aria-labelledby="exp-cat-label"
+                className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5 sm:mx-0 sm:flex-wrap sm:px-0"
+              >
+                {categoryOptions.map((c) => {
+                  const Icon = CATEGORY_ICONS[c] ?? Tag;
+                  const active = form.category === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        if (!active) haptic("light");
+                        update({ category: c });
+                      }}
+                      className={cn(
+                        "press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1",
+                        active
+                          ? "border-transparent bg-ink text-white"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700"
+                      )}
+                    >
+                      <Icon className={cn("h-[15px] w-[15px]", active ? "opacity-100" : "text-slate-500")} strokeWidth={1.9} aria-hidden="true" />
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* ---------- Split ---------- */}
             {members.length > 0 && (
-              <fieldset className="min-w-0 space-y-3">
+              <fieldset className="min-w-0 space-y-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
+                <legend className="sr-only">Participants and shares</legend>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <legend className="text-[13px] font-medium">Participants and shares</legend>
-                  <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800" role="group" aria-label="Splitting method">
+                  <p className="eyebrow" aria-hidden="true">
+                    Split
+                  </p>
+                  <div className="inline-flex rounded-lg bg-slate-100 p-[3px] dark:bg-slate-800" role="radiogroup" aria-label="Splitting method">
                     {[
-                      ["equal", "Equal split"],
-                      ["custom", "Custom split"],
+                      ["equal", "Equally"],
+                      ["custom", "Exact amounts"],
                     ].map(([value, label]) => (
                       <button
                         key={value}
                         type="button"
-                        aria-pressed={form.mode === value}
-                        onClick={() => switchMode(value)}
+                        role="radio"
+                        aria-checked={form.mode === value}
+                        onClick={() => {
+                          if (form.mode !== value) haptic("light");
+                          switchMode(value);
+                        }}
                         className={cn(
-                          "rounded px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600",
+                          "rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600",
                           form.mode === value
-                            ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
-                            : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                            ? "bg-white text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.08),0_0_0_0.5px_rgb(15_23_42/0.06)] dark:bg-slate-950"
+                            : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
                         )}
                       >
                         {label}
@@ -349,195 +627,230 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 text-xs">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-2"
-                    onClick={() => update({ includeUser: true, selected: Object.fromEntries(members.map((m) => [m.id, true])) })}
-                  >
-                    Select all
-                  </Button>
-                  {lastExpense && (
-                    <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={applySamePeopleAsLast}>
-                      <Users className="h-3.5 w-3.5" /> Same as last bill
-                    </Button>
-                  )}
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={() => update({ selected: {} })}>
-                    Clear
-                  </Button>
-                </div>
+                {/* Allocation bar + quick selectors */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-[12px]">
+                    <span className="text-slate-500">
+                      {splitCount === 0 ? (
+                        "Pick who shares this bill"
+                      ) : form.mode === "equal" ? (
+                        <>
+                          <span className="font-medium text-slate-800">{splitCount}</span> {splitCount === 1 ? "person" : "people"}
+                          {perHead ? (
+                            <>
+                              {" · "}
+                              <span className="tabular font-medium text-slate-800">{formatPHP(perHead)}</span> each
+                            </>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <span className="tabular font-medium text-slate-800">{formatPHP(sharesTotal)}</span> of{" "}
+                          <span className="tabular">{formatPHP(totalCents ?? 0)}</span> assigned
+                        </>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-3 font-medium">
+                      {!allSelected && (
+                        <button
+                          type="button"
+                          className="text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline"
+                          onClick={() => update({ includeUser: true, selected: Object.fromEntries(members.map((m) => [m.id, true])) })}
+                        >
+                          Everyone
+                        </button>
+                      )}
+                      {lastExpense && (
+                        <button type="button" className="text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline" onClick={applySamePeopleAsLast}>
+                          Same as last
+                        </button>
+                      )}
+                      {participants.length > 0 && (
+                        <button type="button" className="text-slate-500 underline-offset-4 hover:text-slate-900 hover:underline" onClick={() => update({ selected: {} })}>
+                          Clear
+                        </button>
+                      )}
+                    </span>
+                  </div>
 
-                {/* Live visual split preview bar */}
-                {totalCents > 0 && splitSegments.length > 0 && (
-                  <div className="space-y-2 rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-                    <div className="flex items-center justify-between text-[11.5px]">
-                      <span className="font-medium text-slate-600 dark:text-slate-300">Split preview</span>
-                      <span className="tabular font-medium text-slate-500 dark:text-slate-400">
-                        {formatPHP(sharesTotal)} / {formatPHP(totalCents)}
-                      </span>
-                    </div>
-                    <div
-                      className="flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800"
-                      role="img"
-                      aria-label="Visual split distribution"
-                    >
-                      {splitSegments.map((seg) => {
+                  <div
+                    className="flex h-1.5 w-full gap-[2px] overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                    role="img"
+                    aria-label="Visual split distribution"
+                  >
+                    {totalCents > 0 &&
+                      splitSegments.map((seg) => {
                         const denom = Math.max(totalCents, sharesTotal, 1);
                         const pct = (seg.cents / denom) * 100;
                         return (
                           <div
                             key={seg.id}
                             title={`${seg.label}: ${formatPHP(seg.cents)} (${Math.round((seg.cents / totalCents) * 100)}%)`}
-                            className="h-full first:rounded-l-full last:rounded-r-full transition-[width] duration-300"
+                            className="h-full transition-[width] duration-300 ease-out"
                             style={{ width: `${Math.max(pct, 1)}%`, backgroundColor: seg.color }}
                           />
                         );
                       })}
-                      {form.mode === "custom" && diff > 0 && (
-                        <div
-                          title={`Unassigned: ${formatPHP(diff)}`}
-                          className="h-full flex-1 rounded-r-full bg-amber-300/60 dark:bg-amber-500/35"
-                        />
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
-                      {splitSegments.map((seg) => (
-                        <span key={seg.id} className="inline-flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: seg.color }} aria-hidden="true" />
-                          <span className="max-w-[7rem] truncate font-medium">{seg.label}</span>
-                          <span className="tabular text-slate-400 dark:text-slate-400">{Math.round((seg.cents / totalCents) * 100)}%</span>
-                        </span>
-                      ))}
-                      {form.mode === "custom" && diff > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
-                          <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
-                          <span>Unassigned</span>
-                          <span className="tabular">{formatPHP(diff)}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <ul className="divide-y overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800 md:rounded-lg">
-                  <li
-                    className={cn(
-                      "flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors",
-                      form.includeUser ? "bg-mint/10 dark:bg-mint/[0.08]" : "bg-muted/30"
-                    )}
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <Checkbox
-                        id="part-user"
-                        checked={Boolean(form.includeUser)}
-                        onCheckedChange={(v) =>
-                          update({
-                            includeUser: v === true,
-                            userCustom: v === true && !form.userCustom ? "" : form.userCustom,
-                          })
-                        }
+                    {form.mode === "custom" && totalCents > 0 && diff > 0 && (
+                      <div
+                        title={`Unassigned: ${formatPHP(diff)}`}
+                        className="h-full flex-1 bg-[repeating-linear-gradient(135deg,#fbbf24_0_4px,transparent_4px_7px)] opacity-70"
                       />
-                      <label htmlFor="part-user" className="min-w-0 flex-1 cursor-pointer text-sm">
-                        <span className="block truncate font-medium">You</span>
-                        {form.includeUser && <span className="block text-xs text-muted-foreground">Included in split (your share isn't owed)</span>}
-                      </label>
-                    </div>
-                    {form.includeUser &&
-                      (form.mode === "equal" ? (
-                        <span className="shrink-0 text-sm font-medium tabular">{userShareCents ? formatPHP(userShareCents) : "—"}</span>
-                      ) : (
-                        <div className="w-32 shrink-0 sm:w-36">
-                          <MoneyInput
-                            aria-label="Share for You"
-                            value={form.userCustom ?? ""}
-                            onChange={(e) => update({ userCustom: e.target.value })}
-                            aria-invalid={submitted && (userShareCents === null || userShareCents <= 0)}
-                            className="h-8"
-                          />
-                        </div>
-                      ))}
-                  </li>
+                    )}
+                  </div>
+                </div>
+
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800">
+                  <PersonRow
+                    avatar={<YouAvatar />}
+                    name="You"
+                    checked={Boolean(form.includeUser)}
+                    onToggle={(v) => update({ includeUser: v, userCustom: v && !form.userCustom ? "" : form.userCustom })}
+                    badge={form.paidBy === "" ? "Paid" : null}
+                    hint="Your own share isn’t owed to anyone"
+                    mode={form.mode}
+                    cents={userShareCents}
+                    customValue={form.userCustom}
+                    onCustomChange={(e) => update({ userCustom: e.target.value })}
+                    invalid={submitted && (userShareCents === null || userShareCents <= 0)}
+                  />
                   {members.map((m) => {
                     const checked = Boolean(form.selected[m.id]);
                     const cents = shareCents[m.id];
                     return (
-                      <li
+                      <PersonRow
                         key={m.id}
-                        className={cn(
-                          "flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors",
-                          checked && "bg-mint/10 dark:bg-mint/[0.08]"
-                        )}
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <Checkbox id={`part-${m.id}`} checked={checked} onCheckedChange={(v) => toggle(m.id, v === true)} />
-                          <label htmlFor={`part-${m.id}`} className="min-w-0 flex-1 cursor-pointer text-sm">
-                            <span className="block truncate font-medium">{m.name}</span>
-                            {form.paidBy === m.id && checked && <span className="block text-xs text-muted-foreground">Paid the bill, so this share isn't owed</span>}
-                          </label>
-                        </div>
-                        {checked &&
-                          (form.mode === "equal" ? (
-                            <span className="shrink-0 text-sm font-medium tabular">{cents ? formatPHP(cents) : "—"}</span>
-                          ) : (
-                            <div className="w-32 shrink-0 sm:w-36">
-                              <MoneyInput
-                                aria-label={`Share for ${m.name}`}
-                                value={form.custom[m.id] ?? ""}
-                                onChange={(e) => update({ custom: { ...form.custom, [m.id]: e.target.value } })}
-                                aria-invalid={submitted && (cents === null || cents <= 0)}
-                                className="h-8"
-                              />
-                            </div>
-                          ))}
-                      </li>
+                        avatar={<Avatar id={m.id} name={m.name} />}
+                        name={m.name}
+                        checked={checked}
+                        onToggle={(v) => toggle(m.id, v)}
+                        badge={form.paidBy === m.id ? "Paid" : null}
+                        hint={form.paidBy === m.id ? "Paid the bill, so this share isn’t owed" : null}
+                        mode={form.mode}
+                        cents={cents}
+                        customValue={form.custom[m.id]}
+                        onCustomChange={(e) => update({ custom: { ...form.custom, [m.id]: e.target.value } })}
+                        invalid={submitted && (cents === null || cents <= 0)}
+                      />
                     );
                   })}
                 </ul>
 
                 {mismatch && (
-                  <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning" role="alert">
+                  <div
+                    className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+                    role="alert"
+                  >
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-medium">
-                        Shares add up to {formatPHP(sharesTotal)}, but the total is {formatPHP(totalCents)}.
+                        {diff > 0 ? `${formatPHP(diff)} is not assigned to anyone yet.` : `Shares are ${formatPHP(-diff)} over the total.`}
                       </p>
-                      <p className="mt-0.5">
-                        {diff > 0 ? `${formatPHP(diff)} is not assigned to anyone.` : `The shares are ${formatPHP(-diff)} over.`} Your amounts are left as you typed them.
+                      <p className="mt-0.5 text-amber-800/90 dark:text-amber-200/80">
+                        Shares add up to {formatPHP(sharesTotal)} of {formatPHP(totalCents)}.{" "}
+                        <button type="button" className="font-semibold underline underline-offset-2" onClick={() => update({ mode: "equal" })}>
+                          Split equally instead
+                        </button>
                       </p>
-                      <button type="button" className="mt-1 font-medium underline" onClick={() => update({ mode: "equal" })}>
-                        Switch back to equal split
-                      </button>
                     </div>
                   </div>
                 )}
                 {form.mode === "custom" && !mismatch && participants.length > 0 && totalCents > 0 && allValid && (
-                  <p className="text-xs text-muted-foreground">Shares add up to the total.</p>
+                  <p className="flex items-center gap-1.5 text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} /> Shares add up to the total
+                  </p>
                 )}
               </fieldset>
             )}
 
-            <Field label="Receipt photo (optional)">
-              <ReceiptUpload folder="expenses" value={form.receiptPath} onChange={(path) => update({ receiptPath: path })} label="Attach receipt photo" />
-            </Field>
+            {/* ---------- Extras: receipt + note (progressive disclosure) ---------- */}
+            <section className="space-y-4 px-5 py-4 sm:px-6">
+              {(!showReceipt || !showNote) && (
+                <div className="flex flex-wrap gap-2">
+                  {!showReceipt && (
+                    <button type="button" className={ghostPillClass} onClick={() => setShowReceipt(true)}>
+                      <Receipt className="h-[15px] w-[15px]" aria-hidden="true" /> Attach receipt
+                    </button>
+                  )}
+                  {!showNote && (
+                    <button type="button" className={ghostPillClass} onClick={() => setShowNote(true)}>
+                      <NotebookPen className="h-[15px] w-[15px]" aria-hidden="true" /> Add note
+                    </button>
+                  )}
+                </div>
+              )}
 
-            <Field label="Notes (optional)" htmlFor="exp-notes">
-              <Textarea id="exp-notes" value={form.notes} onChange={(e) => update({ notes: e.target.value })} maxLength={1000} />
-            </Field>
+              {showReceipt && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Receipt</Label>
+                    {!form.receiptPath && (
+                      <button
+                        type="button"
+                        onClick={() => setShowReceipt(false)}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                        aria-label="Remove receipt field"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <ReceiptUpload folder="expenses" value={form.receiptPath} onChange={(path) => update({ receiptPath: path })} label="Attach receipt photo" />
+                </div>
+              )}
 
-            {error && (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            )}
+              {showNote && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="exp-notes">Note</Label>
+                    {!form.notes && (
+                      <button
+                        type="button"
+                        onClick={() => setShowNote(false)}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                        aria-label="Remove note field"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <Textarea
+                    id="exp-notes"
+                    value={form.notes}
+                    onChange={(e) => update({ notes: e.target.value })}
+                    maxLength={1000}
+                    placeholder="Anything worth remembering about this bill"
+                  />
+                </div>
+              )}
+
+              {error && (
+                <div
+                  className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                  role="alert"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  {error}
+                </div>
+              )}
+            </section>
           </DialogBody>
 
-          <DialogFooter className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-2.5">
+          <DialogFooter className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-2.5 sm:items-center">
+            <p className="min-w-0 text-[12.5px] text-slate-500 max-sm:col-span-2 max-sm:flex max-sm:items-baseline max-sm:justify-between sm:mr-auto">
+              {totalCents > 0 ? (
+                <>
+                  <span className="tabular text-[14px] font-semibold text-slate-900">{formatPHP(totalCents)}</span>
+                  <span className={cn("sm:ml-2", form.mode === "custom" && diff !== 0 && "text-amber-700 dark:text-amber-400")}>{footerDetail}</span>
+                </>
+              ) : (
+                <span>No amount yet</span>
+              )}
+            </p>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending || members.length === 0}>
+            <Button type="submit" disabled={pending || members.length === 0} className="sm:min-w-[120px]">
               {pending && <Loader2 className="animate-spin" />}
               {editing ? "Save changes" : "Add expense"}
             </Button>
