@@ -163,8 +163,8 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
               <PdfExportButton
                 compact
                 label="Export expenses"
-                filename={`splitmate-expenses-${todayISO()}.pdf`}
-                shareTitle="SplitMate Expenses"
+                filename={`pesoflow-expenses-${todayISO()}.pdf`}
+                shareTitle="PesoFlow Expenses"
                 getPdfBytes={() =>
                   buildLedgerPdf({
                     members,
@@ -183,8 +183,8 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
       >
         {filtered.length > 0 && (
           <PdfExportButton
-            filename={`splitmate-expenses-${todayISO()}.pdf`}
-            shareTitle="SplitMate Expenses"
+            filename={`pesoflow-expenses-${todayISO()}.pdf`}
+            shareTitle="PesoFlow Expenses"
             getPdfBytes={() =>
               buildLedgerPdf({
                 members,

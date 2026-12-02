@@ -1,8 +1,8 @@
 export default function manifest() {
   return {
-    name: "SplitMate",
-    short_name: "SplitMate",
-    description: "Track shared expenses, who owes what, and who has paid back.",
+    name: "PesoFlow",
+    short_name: "PesoFlow",
+    description: "All-in-one personal daily expense, cashflow, wallet, and shared utang tracker.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

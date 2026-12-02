@@ -37,7 +37,7 @@ export function PublicStatement({ statement }) {
           <div className="flex min-w-0 items-center gap-3">
             <Avatar name={member.name} id={member.id} size="lg" />
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">SplitMate Statement</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">PesoFlow Statement</p>
               <h1 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.025em] text-ink">{member.name}</h1>
             </div>
           </div>

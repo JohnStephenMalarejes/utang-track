@@ -67,19 +67,38 @@ const MOBILE_TABS = [
 
 const ALL_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), { href: "/settings", label: "Settings", icon: Settings }];
 
-/** Icon-only SplitMate geometric emblem (crisp inline vector, works on any light or dark surface). */
+/** Icon-only PesoFlow wallet + cashflow spark emblem (crisp inline vector, adapts dynamically to active accent). */
 export function BrandMark({ className }) {
   return (
     <span className={cn("inline-flex h-8 w-8 shrink-0 items-center justify-center", className)}>
-      <svg viewBox="0 0 100 100" fill="none" className="h-full w-full" aria-label="SplitMate">
+      <svg viewBox="0 0 100 100" fill="none" className="h-full w-full" aria-label="PesoFlow">
         <rect x="4" y="4" width="92" height="92" rx="22" fill="#131C36" />
         <rect x="4.75" y="4.75" width="90.5" height="90.5" rx="21.25" stroke="#FFFFFF" strokeOpacity="0.12" strokeWidth="1.5" />
+        {/* Rising cashflow bill peeking from wallet */}
         <path
-          d="M23 36.5C23 32.9101 25.9101 30 29.5 30H50.2C52.5254 30 54.1869 32.2484 53.5048 34.4718L41.787 72.6604C41.1583 74.7095 39.2655 76 37.1218 76H29.5C25.9101 76 23 73.0899 23 69.5V36.5Z"
-          fill="#FFFFFF"
+          d="M26 36V29.2C26 26.1 28.2 23.45 31.25 22.9L54.8 18.7C58.45 18.05 61.8 20.85 61.8 24.55V36H26Z"
+          fill="#5CD3A3"
+          fillOpacity="0.88"
+          className="fill-mint transition-colors duration-200"
         />
+        {/* Minimalist wallet body */}
+        <rect x="20" y="34" width="56" height="43" rx="11" fill="#FFFFFF" />
+        {/* Negative-space clasp channel */}
+        <rect x="52" y="46.5" width="27" height="18" rx="9" fill="#131C36" />
+        {/* Mint cashflow clasp pill */}
+        <rect
+          x="55.5"
+          y="50"
+          width="23.5"
+          height="11"
+          rx="5.5"
+          fill="#5CD3A3"
+          className="fill-mint transition-colors duration-200"
+        />
+        <circle cx="61" cy="55.5" r="2.1" fill="#131C36" />
+        {/* Fintech upward spark */}
         <path
-          d="M77 63.5C77 67.0899 74.0899 70 70.5 70H49.8C47.4746 70 45.8131 67.7516 46.4952 65.5282L58.213 27.3396C58.8417 25.2905 60.7345 24 62.8782 24H70.5C74.0899 24 77 26.9101 77 30.5V63.5Z"
+          d="M75.5 14.5L77.55 20.45L83.5 22.5L77.55 24.55L75.5 30.5L73.45 24.55L67.5 22.5L73.45 20.45L75.5 14.5Z"
           fill="#5CD3A3"
           className="fill-mint transition-colors duration-200"
         />
@@ -88,16 +107,16 @@ export function BrandMark({ className }) {
   );
 }
 
-/** Full logo with "SplitMate" text (/logo-full.png, transparent background). */
+/** Full logo with "PesoFlow" text (/logo-full.png, transparent background). */
 export function BrandLogo({ className }) {
-  return <img src="/logo-full.png" alt="SplitMate" className={cn("h-24 w-auto object-contain", className)} />;
+  return <img src="/logo-full.png" alt="PesoFlow" className={cn("h-24 w-auto object-contain", className)} />;
 }
 
 function Brand({ dark = true, collapsed = false }) {
   return (
     <Link
       href="/dashboard"
-      title="SplitMate"
+      title="PesoFlow"
       className={cn(
         "flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500",
         collapsed && "justify-center"
@@ -106,7 +125,7 @@ function Brand({ dark = true, collapsed = false }) {
       <BrandMark />
       {!collapsed && (
         <span className={cn("whitespace-nowrap text-[15px] font-semibold tracking-[-0.015em]", dark ? "text-white" : "text-slate-900 dark:text-white")}>
-          Split<span className={cn("font-normal", dark ? "text-mint" : "text-teal-600")}>Mate</span>
+          Peso<span className={cn("font-normal", dark ? "text-mint" : "text-teal-600")}>Flow</span>
         </span>
       )}
     </Link>
@@ -218,7 +237,7 @@ function Topbar({ pathname }) {
   return (
     <header className="sticky top-0 z-20 hidden h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/[0.98] px-8 dark:border-slate-800 dark:bg-slate-950/95 lg:flex">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
-        <span className="text-slate-500 dark:text-slate-400">SplitMate</span>
+        <span className="text-slate-500 dark:text-slate-400">PesoFlow</span>
         {current && (
           <>
             <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
@@ -326,10 +345,10 @@ function MobileAppShell({ pathname, email }) {
               {current.label}
             </Link>
           ) : (
-            <Link href="/dashboard" className="flex items-center gap-2" aria-label="SplitMate home">
+            <Link href="/dashboard" className="flex items-center gap-2" aria-label="PesoFlow home">
               <BrandMark className="h-7 w-7" />
               <span className="text-[15.5px] font-semibold tracking-[-0.02em] text-ink">
-                Split<span className="font-normal text-mint-deep">Mate</span>
+                Peso<span className="font-normal text-mint-deep">Flow</span>
               </span>
             </Link>
           )}

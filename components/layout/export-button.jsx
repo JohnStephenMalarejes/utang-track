@@ -34,7 +34,7 @@ export function ExportButton({ ledger }) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `splitmate-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `pesoflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -42,11 +42,11 @@ export function ExportButton({ ledger }) {
     <div className="flex flex-wrap items-center gap-2">
       <PdfExportButton
         label="Export PDF report"
-        filename={`splitmate-report-${todayISO()}.pdf`}
-        shareTitle="SplitMate Full Report"
+        filename={`pesoflow-report-${todayISO()}.pdf`}
+        shareTitle="PesoFlow Full Report"
         getPdfBytes={() =>
           buildLedgerPdf({
-            title: "SplitMate Full Ledger",
+            title: "PesoFlow Full Ledger",
             members: ledger.members,
             expenses: ledger.expenses,
             payments: ledger.payments,

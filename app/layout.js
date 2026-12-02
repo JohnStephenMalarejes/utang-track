@@ -6,14 +6,14 @@ import { UIProvider } from "@/components/layout/ui-provider";
 import "./globals.css";
 
 export const metadata = {
-  title: { default: "SplitMate", template: "%s · SplitMate" },
-  description: "Track shared expenses, who owes what, and who has paid.",
-  applicationName: "SplitMate",
+  title: { default: "PesoFlow", template: "%s · PesoFlow" },
+  description: "All-in-one personal daily expense, cashflow, wallet, and shared utang tracker.",
+  applicationName: "PesoFlow",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "SplitMate",
+    title: "PesoFlow",
   },
   formatDetection: {
     telephone: false,

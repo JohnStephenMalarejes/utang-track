@@ -428,7 +428,7 @@ export function CommandPalette({ index }) {
                 <kbd className="font-mono">esc</kbd> close
               </span>
             </div>
-            <span>SplitMate</span>
+            <span>PesoFlow</span>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

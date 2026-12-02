@@ -141,8 +141,8 @@ export function ReportsView({ ledger }) {
           <PdfExportButton
             compact
             label="Export report"
-            filename={`splitmate-report-${todayISO()}.pdf`}
-            shareTitle="SplitMate Report"
+            filename={`pesoflow-report-${todayISO()}.pdf`}
+            shareTitle="PesoFlow Report"
             getPdfBytes={() =>
               buildLedgerPdf({
                 members: ledger.members.filter((m) => !memberId || m.id === memberId),
@@ -155,8 +155,8 @@ export function ReportsView({ ledger }) {
         }
       >
         <PdfExportButton
-          filename={`splitmate-report-${todayISO()}.pdf`}
-          shareTitle="SplitMate Report"
+          filename={`pesoflow-report-${todayISO()}.pdf`}
+          shareTitle="PesoFlow Report"
           getPdfBytes={() =>
             buildLedgerPdf({
               members: ledger.members.filter((m) => !memberId || m.id === memberId),

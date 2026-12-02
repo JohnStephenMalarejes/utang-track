@@ -1,4 +1,4 @@
-const CACHE_NAME = "splitmate-v3";
+const CACHE_NAME = "pesoflow-v4";
 const STATIC_ASSETS = [
   "/logo-mark.svg",
   "/logo-mark.png",

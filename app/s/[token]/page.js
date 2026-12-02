@@ -4,7 +4,7 @@ import { sumCents, toCents } from "@/lib/utils/money";
 import { PublicStatement } from "@/components/share/public-statement";
 
 export const metadata = {
-  title: "SplitMate Statement",
+  title: "PesoFlow Statement",
   robots: { index: false, follow: false },
 };
 

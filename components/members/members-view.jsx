@@ -131,8 +131,8 @@ export function MembersView({ ledger, initialOpen = false }) {
               <PdfExportButton
                 compact
                 label="Export balances"
-                filename={`splitmate-members-${todayISO()}.pdf`}
-                shareTitle="SplitMate Member Balances"
+                filename={`pesoflow-members-${todayISO()}.pdf`}
+                shareTitle="PesoFlow Member Balances"
                 getPdfBytes={() =>
                   buildLedgerPdf({
                     title: "Member Balances",
@@ -157,8 +157,8 @@ export function MembersView({ ledger, initialOpen = false }) {
         )}
         {filtered.length > 0 && (
           <PdfExportButton
-            filename={`splitmate-members-${todayISO()}.pdf`}
-            shareTitle="SplitMate Member Balances"
+            filename={`pesoflow-members-${todayISO()}.pdf`}
+            shareTitle="PesoFlow Member Balances"
             getPdfBytes={() =>
               buildLedgerPdf({
                 title: "Member Balances",

@@ -233,8 +233,8 @@ function MobileOverview({ ledger, daily, collectedPct, debtors, onCopySingilAll 
             <PdfExportButton
               compact
               label="Export summary"
-              filename={`splitmate-summary-${todayISO()}.pdf`}
-              shareTitle="SplitMate Summary"
+              filename={`pesoflow-summary-${todayISO()}.pdf`}
+              shareTitle="PesoFlow Summary"
               getPdfBytes={() =>
                 buildLedgerPdf({
                   members,
@@ -505,8 +505,8 @@ export function DashboardView({ ledger }) {
           )}
           {(expenses.length > 0 || members.length > 0) && (
             <PdfExportButton
-              filename={`splitmate-summary-${todayISO()}.pdf`}
-              shareTitle="SplitMate Summary"
+              filename={`pesoflow-summary-${todayISO()}.pdf`}
+              shareTitle="PesoFlow Summary"
               getPdfBytes={() =>
                 buildLedgerPdf({
                   members,

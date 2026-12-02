@@ -82,7 +82,7 @@ test("PDF generators produce valid PDF 1.4 byte streams in the custom date & tot
   const text = new TextDecoder().decode(ledgerBytes);
   assert.ok(text.startsWith("%PDF-1.4\n"));
   assert.ok(text.endsWith("%%EOF"));
-  assert.ok(text.includes("SPLITMATE"));
+  assert.ok(text.includes("PESOFLOW"));
   assert.ok(text.includes("BALANCES DUE"));
   assert.ok(text.includes("UNSETTLED EXPENSES"));
   assert.ok(text.includes("November 6"));
