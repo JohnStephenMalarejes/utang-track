@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { format } from "date-fns";
 import {
   BarChart3,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -43,6 +44,10 @@ const NAV_GROUPS = [
     ],
   },
   {
+    label: "Personal",
+    items: [{ href: "/tracker", label: "Tracker", icon: CalendarDays }],
+  },
+  {
     label: "People",
     items: [{ href: "/members", label: "Members", icon: Users }],
   },
@@ -55,6 +60,7 @@ const NAV_GROUPS = [
 const MOBILE_TABS = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/expenses", label: "Expenses", icon: Receipt },
+  { href: "/tracker", label: "Tracker", icon: CalendarDays },
   { href: "/payments", label: "Payments", icon: Wallet },
   { href: "/members", label: "People", icon: Users },
 ];
@@ -406,9 +412,9 @@ function MobileAppShell({ pathname, email }) {
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3.5 pb-[calc(env(safe-area-inset-bottom)+10px)] lg:hidden"
       >
         <div className="mx-auto flex max-w-md items-center gap-2.5">
-          {/* Floating 4-tab Liquid Glass stadium capsule */}
-          <div className="liquid-glass pointer-events-auto h-[62px] flex-1 touch-none select-none rounded-full p-[5px] [&_a]:touch-none">
-            <div className="relative grid h-full w-full grid-cols-4">
+          {/* Floating 5-tab Liquid Glass stadium capsule */}
+          <div className="liquid-glass pointer-events-auto h-[62px] flex-1 touch-none select-none rounded-full p-[4px] [&_a]:touch-none">
+            <div className="relative grid h-full w-full grid-cols-5">
               {/* Sliding refractive active selection pill */}
               <span
                 aria-hidden="true"
@@ -416,7 +422,7 @@ function MobileAppShell({ pathname, email }) {
                   transform: `translate3d(${pillIndex * 100}%, 0, 0)`,
                   opacity: activeTabIdx !== -1 ? 1 : 0,
                 }}
-                className="liquid-glass-active pointer-events-none absolute inset-y-0 left-0 w-1/4 rounded-full transition-[transform,opacity] duration-300"
+                className="liquid-glass-active pointer-events-none absolute inset-y-0 left-0 w-1/5 rounded-full transition-[transform,opacity] duration-300"
               />
               {MOBILE_TABS.map((tab, idx) => (
                 <TabLink key={tab.href} {...tab} active={idx === activeTabIdx} />
@@ -445,7 +451,8 @@ function MobileAppShell({ pathname, email }) {
         onOpenChange={setCreateOpen}
         title="Create"
         actions={[
-          { label: "New expense", description: "Log a bill and split it", icon: Receipt, primary: true, onSelect: () => triggerNewRoute(router, pathname, "/expenses", "expense") },
+          { label: "New shared expense", description: "Log a bill and split it", icon: Receipt, primary: true, onSelect: () => triggerNewRoute(router, pathname, "/expenses", "expense") },
+          { label: "Log daily expense", description: "Track personal spend on calendar", icon: CalendarDays, onSelect: () => router.push("/tracker") },
           { label: "Record payment", description: "Someone paid you back", icon: HandCoins, onSelect: () => triggerNewRoute(router, pathname, "/payments", "payment") },
           { label: "Add member", description: "Someone you share bills with", icon: UserPlus, onSelect: () => triggerNewRoute(router, pathname, "/members", "member") },
         ]}
@@ -473,7 +480,7 @@ function TabLink({ href, label, icon: Icon, active }) {
       />
       <span
         className={cn(
-          "text-[10.5px] leading-none tracking-[-0.01em] transition-colors duration-200",
+          "text-[10px] leading-none tracking-[-0.015em] transition-colors duration-200",
           active ? "font-semibold text-ink dark:text-white" : "font-medium text-slate-600 dark:text-slate-400"
         )}
       >

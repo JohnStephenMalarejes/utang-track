@@ -49,14 +49,17 @@ function resolveThemeValue(theme) {
 function applyThemeToDom(resolved) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.classList.toggle("dark", resolved === "dark");
+  const isDark = resolved === "dark";
+  root.classList.toggle("dark", isDark);
+  root.style.colorScheme = isDark ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", resolved === "dark" ? "#0B1120" : "#F2F3F5");
+    meta.setAttribute("content", isDark ? "#0B1120" : "#F2F3F5");
   }
 }
 
 export function UIProvider({ children }) {
+  const [hydrated, setHydrated] = useState(false);
   const [theme, setThemeState] = useState("system");
   const [resolvedTheme, setResolvedTheme] = useState("light");
   const [accent, setAccentState] = useState("mint");
@@ -65,7 +68,7 @@ export function UIProvider({ children }) {
   const [sidebarCollapsed, setSidebarState] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
 
-  // Hydrate persisted preferences on mount
+  // Hydrate persisted preferences on mount before attaching system theme listeners
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem(THEME_KEY);
@@ -94,11 +97,18 @@ export function UIProvider({ children }) {
       document.documentElement.dataset.sidebarCollapsed = savedSidebar ? "true" : "false";
     } catch {
       // Ignore storage errors (private browsing)
+    } finally {
+      setHydrated(true);
     }
   }, []);
 
-  // Watch OS color-scheme changes when theme === "system"
+  // Keep DOM & resolvedTheme synced with `theme`, and watch OS scheme only when theme === "system"
   useEffect(() => {
+    if (!hydrated) return;
+    const resolved = resolveThemeValue(theme);
+    setResolvedTheme(resolved);
+    applyThemeToDom(resolved);
+
     if (theme !== "system" || typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
@@ -106,10 +116,9 @@ export function UIProvider({ children }) {
       setResolvedTheme(next);
       applyThemeToDom(next);
     };
-    onChange();
     mq.addEventListener?.("change", onChange);
     return () => mq.removeEventListener?.("change", onChange);
-  }, [theme]);
+  }, [hydrated, theme]);
 
   const setTheme = useCallback((next) => {
     const valid = next === "light" || next === "dark" || next === "system" ? next : "system";

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   BarChart3,
+  CalendarDays,
   Copy,
   Eye,
   EyeOff,
@@ -142,6 +143,14 @@ export function CommandPalette({ index }) {
         },
       },
       {
+        id: "act-tracker",
+        label: "Log personal daily expense",
+        subtitle: "Open the calendar tracker to record personal spending",
+        keywords: "tracker calendar daily personal spend log",
+        icon: CalendarDays,
+        onSelect: () => go("/tracker"),
+      },
+      {
         id: "act-new-payment",
         label: "Record payment",
         subtitle: "Someone paid back their utang",
@@ -241,6 +250,7 @@ export function CommandPalette({ index }) {
     const navPages = [
       { id: "nav-dash", label: "Overview", subtitle: "Dashboard & summary", icon: LayoutDashboard, onSelect: () => go("/dashboard") },
       { id: "nav-exp", label: "Expenses", subtitle: "All shared bills", icon: Receipt, onSelect: () => go("/expenses") },
+      { id: "nav-trk", label: "Tracker", subtitle: "Personal daily expense calendar", icon: CalendarDays, onSelect: () => go("/tracker") },
       { id: "nav-pay", label: "Payments", subtitle: "Unpaid shares & payment history", icon: Wallet, onSelect: () => go("/payments") },
       { id: "nav-mem", label: "Members", subtitle: "People & balances", icon: Users, onSelect: () => go("/members") },
       { id: "nav-rep", label: "Reports", subtitle: "Trends & analytics", icon: BarChart3, onSelect: () => go("/reports") },

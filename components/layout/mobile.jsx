@@ -9,7 +9,26 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { format, isToday, isYesterday, parseISO } from "date-fns";
-import { Coffee, Cookie, Dumbbell, MoreHorizontal, Receipt, Sandwich, Search, UtensilsCrossed } from "lucide-react";
+import {
+  Briefcase,
+  Car,
+  Coffee,
+  Cookie,
+  CupSoda,
+  Dumbbell,
+  Gift,
+  HandCoins,
+  MoreHorizontal,
+  Receipt,
+  RotateCcw,
+  Sandwich,
+  Search,
+  ShoppingBag,
+  ShoppingCart,
+  TrendingUp,
+  UtensilsCrossed,
+  Zap,
+} from "lucide-react";
 import { STATUS_LABELS } from "@/lib/constants";
 import { cn, formatPHP, haptic } from "@/lib/utils";
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
@@ -112,12 +131,22 @@ export function BigMoney({ cents, className, size = "text-[40px]", forceVisible 
 /* Category glyph                                                      */
 /* ------------------------------------------------------------------ */
 
-const CATEGORY_ICONS = {
+export const CATEGORY_ICONS = {
   Breakfast: Coffee,
   Lunch: Sandwich,
   Dinner: UtensilsCrossed,
+  Coffee: CupSoda,
   Snack: Cookie,
+  Groceries: ShoppingCart,
+  Transport: Car,
+  Bills: Zap,
+  Shopping: ShoppingBag,
   "Pre-workout": Dumbbell,
+  Allowance: HandCoins,
+  Salary: Briefcase,
+  "Side Hustle": TrendingUp,
+  Gift: Gift,
+  Refund: RotateCcw,
 };
 
 /** Monochrome square glyph for an expense category. */
