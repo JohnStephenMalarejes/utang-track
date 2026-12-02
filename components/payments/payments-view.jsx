@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { ReceiptViewerDialog } from "@/components/ui/receipt-viewer-dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DensityToggle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/layout/status-badge";
@@ -209,45 +209,48 @@ export function PaymentsView({ ledger, initialOpen = false, initialMemberId = ""
       </PageHeader>
 
       {ledger.members.length > 0 && (
-        <div className="mb-4 hidden flex-wrap gap-3 md:flex">
-          <div className="w-60">
-            <Select
-              aria-label="Filter by member"
-              value={memberFilter}
-              onChange={(e) => {
-                setMemberFilter(e.target.value);
-                setPage(1);
-              }}
-              className="bg-white"
-            >
-              <option value="">All members</option>
-              {ledger.members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          {ledger.payments.length > 0 && (
-            <div className="w-48">
+        <div className="mb-4 hidden flex-wrap items-center justify-between gap-3 md:flex">
+          <div className="flex flex-wrap gap-3">
+            <div className="w-60">
               <Select
-                aria-label="Filter by payment method"
-                value={methodFilter}
+                aria-label="Filter by member"
+                value={memberFilter}
                 onChange={(e) => {
-                  setMethodFilter(e.target.value);
+                  setMemberFilter(e.target.value);
                   setPage(1);
                 }}
                 className="bg-white"
               >
-                <option value="">All methods</option>
-                {PAYMENT_METHODS.map((pm) => (
-                  <option key={pm} value={pm}>
-                    {pm}
+                <option value="">All members</option>
+                {ledger.members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
                   </option>
                 ))}
               </Select>
             </div>
-          )}
+            {ledger.payments.length > 0 && (
+              <div className="w-48">
+                <Select
+                  aria-label="Filter by payment method"
+                  value={methodFilter}
+                  onChange={(e) => {
+                    setMethodFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  className="bg-white"
+                >
+                  <option value="">All methods</option>
+                  {PAYMENT_METHODS.map((pm) => (
+                    <option key={pm} value={pm}>
+                      {pm}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+          </div>
+          <DensityToggle />
         </div>
       )}
 

@@ -31,7 +31,7 @@ export const viewport = {
   viewportFit: "cover",
 };
 
-const INIT_UI_SCRIPT = `(function(){try{var t=localStorage.getItem('utang-theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0B1120');}if(localStorage.getItem('utang-privacy')==='true'){document.documentElement.dataset.privacy='true';}if(localStorage.getItem('utang-sidebar-collapsed')==='true'){document.documentElement.dataset.sidebarCollapsed='true';}}catch(e){}})();`;
+const INIT_UI_SCRIPT = `(function(){try{var t=localStorage.getItem('utang-theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0B1120');}if(localStorage.getItem('utang-privacy')==='true'){document.documentElement.dataset.privacy='true';}if(localStorage.getItem('utang-sidebar-collapsed')==='true'){document.documentElement.dataset.sidebarCollapsed='true';}var a=localStorage.getItem('utang-accent');if(a){document.documentElement.dataset.accent=a;}var dn=localStorage.getItem('utang-density');if(dn){document.documentElement.dataset.density=dn;}}catch(e){}})();`;
 
 export default function RootLayout({ children }) {
   return (

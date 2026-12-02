@@ -89,7 +89,13 @@ export function MemberDetail({ ledger, memberId }) {
       <div className="space-y-6 md:hidden">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={member.name} id={member.id} size="lg" />
+            <Avatar
+              name={member.name}
+              id={member.id}
+              size="lg"
+              progress={member.assignedCents > 0 ? paidPct : undefined}
+              settled={member.assignedCents > 0 && member.balanceCents <= 0}
+            />
             <div className="min-w-0">
               <h1 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.025em] text-ink">{member.name}</h1>
               <p className="mt-0.5 truncate text-[12.5px] text-slate-500">
@@ -242,7 +248,13 @@ export function MemberDetail({ ledger, memberId }) {
       <div className="hidden md:block">
         <div className="mb-7 flex flex-row items-center justify-between gap-3.5">
           <div className="flex min-w-0 items-center gap-4">
-            <Avatar name={member.name} id={member.id} size="lg" />
+            <Avatar
+              name={member.name}
+              id={member.id}
+              size="lg"
+              progress={member.assignedCents > 0 ? paidPct : undefined}
+              settled={member.assignedCents > 0 && member.balanceCents <= 0}
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.02em]">{member.name}</h1>
@@ -337,9 +349,15 @@ export function MemberDetail({ ledger, memberId }) {
                         </Badge>
                         {s.isPayer && <p className="mt-1 text-xs text-muted-foreground">Paid the bill, so this share isn't owed</p>}
                       </TableCell>
-                      <TableCell className="text-right tabular">{formatPHP(s.amountCents)}</TableCell>
-                      <TableCell className="hidden text-right tabular sm:table-cell">{formatPHP(s.paidCents)}</TableCell>
-                      <TableCell className="text-right font-semibold tabular">{formatPHP(Math.max(s.remainingCents, 0))}</TableCell>
+                      <TableCell className="text-right tabular">
+                        <PrivateMoney cents={s.amountCents} />
+                      </TableCell>
+                      <TableCell className="hidden text-right tabular sm:table-cell">
+                        <PrivateMoney cents={s.paidCents} />
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular">
+                        <PrivateMoney cents={Math.max(s.remainingCents, 0)} />
+                      </TableCell>
                       <TableCell className="hidden md:table-cell">
                         <StatusBadge status={s.status} />
                       </TableCell>
@@ -393,7 +411,9 @@ export function MemberDetail({ ledger, memberId }) {
                         <Badge variant="outline">{p.paymentMethod}</Badge>
                       </TableCell>
                       <TableCell className="hidden text-muted-foreground md:table-cell">{p.notes || "—"}</TableCell>
-                      <TableCell className="text-right font-semibold tabular">{formatPHP(p.amountCents)}</TableCell>
+                      <TableCell className="text-right font-semibold tabular">
+                        <PrivateMoney cents={p.amountCents} />
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

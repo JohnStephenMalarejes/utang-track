@@ -15,7 +15,7 @@ const config = {
           muted: "hsl(var(--ink-muted) / <alpha-value>)",
         },
         mint: {
-          DEFAULT: "#5CD3A3",
+          DEFAULT: "hsl(var(--mint) / <alpha-value>)",
           deep: "hsl(var(--mint-deep) / <alpha-value>)",
           soft: "hsl(var(--mint-soft) / <alpha-value>)",
         },

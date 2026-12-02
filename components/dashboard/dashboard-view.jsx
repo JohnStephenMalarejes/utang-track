@@ -93,7 +93,7 @@ function Receivables({ members }) {
                     href={`/members/${m.id}`}
                     className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-5 sm:py-3"
                   >
-                    <Avatar name={m.name} id={m.id} />
+                    <Avatar name={m.name} id={m.id} progress={pct} settled={m.balanceCents <= 0} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="truncate text-[13.5px] font-medium text-slate-900">{m.name}</p>
@@ -336,7 +336,7 @@ function MobileOverview({ ledger, daily, collectedPct, debtors, onCopySingilAll 
                   as={Link}
                   href={`/members/${m.id}`}
                   className="tap"
-                  leading={<Avatar name={m.name} id={m.id} />}
+                  leading={<Avatar name={m.name} id={m.id} progress={pct} settled={m.balanceCents <= 0} />}
                   title={m.name}
                   subtitle={
                     privacyMode ? (

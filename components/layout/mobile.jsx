@@ -11,7 +11,8 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { format, isToday, isYesterday, parseISO } from "date-fns";
 import { Coffee, Cookie, Dumbbell, MoreHorizontal, Receipt, Sandwich, Search, UtensilsCrossed } from "lucide-react";
 import { STATUS_LABELS } from "@/lib/constants";
-import { cn, formatPHP } from "@/lib/utils";
+import { cn, formatPHP, haptic } from "@/lib/utils";
+import { useAnimatedNumber } from "@/hooks/use-animated-number";
 import { maskMoney, useUI } from "@/components/layout/ui-provider";
 
 /* ------------------------------------------------------------------ */
@@ -85,6 +86,7 @@ export function PrivateMoney({ cents, className, prefix = "", forceVisible = fal
 /** Headline amount: small muted peso sign, big whole number, small centavos. */
 export function BigMoney({ cents, className, size = "text-[40px]", forceVisible = false }) {
   const { privacyMode } = useUI();
+  const animatedCents = useAnimatedNumber(cents || 0);
   const hidden = privacyMode && !forceVisible;
   if (hidden) {
     return (
@@ -94,12 +96,12 @@ export function BigMoney({ cents, className, size = "text-[40px]", forceVisible 
       </p>
     );
   }
-  const abs = Math.abs(cents || 0);
+  const abs = Math.abs(animatedCents);
   const whole = wholeFormatter.format(Math.floor(abs / 100));
   const frac = String(abs % 100).padStart(2, "0");
   return (
     <p className={cn("tabular flex items-baseline font-semibold leading-none tracking-[-0.045em] text-ink", size, className)}>
-      <span className="mr-1 self-start pt-[0.12em] text-[0.5em] font-medium tracking-normal text-ink-muted">{cents < 0 ? "−₱" : "₱"}</span>
+      <span className="mr-1 self-start pt-[0.12em] text-[0.5em] font-medium tracking-normal text-ink-muted">{animatedCents < 0 ? "−₱" : "₱"}</span>
       {whole}
       <span className="text-[0.5em] font-medium tracking-[-0.02em] text-ink-muted">.{frac}</span>
     </p>
@@ -233,7 +235,10 @@ export function UnderlineTabs({ tabs, value, onChange, className, label = "Secti
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(t.id)}
+            onClick={() => {
+              if (!active) haptic("light");
+              onChange(t.id);
+            }}
             className={cn(
               "relative shrink-0 whitespace-nowrap pb-2.5 pt-1 text-[13.5px] transition-colors focus-visible:outline-none",
               active ? "font-semibold text-ink" : "font-medium text-slate-500 dark:text-slate-400"
@@ -261,7 +266,10 @@ export function ChipRow({ options, value, onChange, className, label = "Filter" 
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => onChange(o.value)}
+            onClick={() => {
+              if (!active) haptic("light");
+              onChange(o.value);
+            }}
             className={cn(
               "press h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-medium transition-colors",
               active
@@ -439,8 +447,10 @@ export function SwipeableRow({ id, leftAction = null, rightActions = [], childre
     }
     setDragging(false);
     if (maxLeft > 0 && offset > maxLeft * 0.42) {
+      if (g.startOffset === 0) haptic("light");
       setOffset(maxLeft);
     } else if (maxRight > 0 && offset < -maxRight * 0.42) {
+      if (g.startOffset === 0) haptic("light");
       setOffset(-maxRight);
     } else {
       setOffset(0);
@@ -457,6 +467,7 @@ export function SwipeableRow({ id, leftAction = null, rightActions = [], childre
   }
 
   function triggerAction(action) {
+    haptic("medium");
     setOffset(0);
     action.onSelect?.();
   }
@@ -576,7 +587,7 @@ export function ActionSheet({ open, onOpenChange, title, description, actions })
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
@@ -588,9 +599,9 @@ export function ActionSheet({ open, onOpenChange, title, description, actions })
           }}
           className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-lg px-2.5 pb-[calc(env(safe-area-inset-bottom)+10px)] duration-200 focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
         >
-          <div className="overflow-hidden rounded-[20px] bg-white shadow-sheet dark:bg-slate-900">
+          <div className="liquid-glass-sheet overflow-hidden rounded-[22px]">
             <div className="flex justify-center pt-2.5" aria-hidden="true">
-              <div className="h-[5px] w-9 rounded-full bg-slate-200 dark:bg-slate-700" />
+              <div className="h-[5px] w-9 rounded-full bg-slate-300/90 dark:bg-slate-600/90" />
             </div>
             <div className={cn("px-5 pb-3 pt-2.5", !title && "sr-only")}>
               <DialogPrimitive.Title className="truncate text-[13px] font-semibold text-ink">{title || "Actions"}</DialogPrimitive.Title>
@@ -602,7 +613,7 @@ export function ActionSheet({ open, onOpenChange, title, description, actions })
                 <DialogPrimitive.Description className="sr-only">Choose an action</DialogPrimitive.Description>
               )}
             </div>
-            <div className="border-t border-slate-100 dark:border-slate-800">
+            <div className="border-t border-slate-200/70 dark:border-white/10">
               {actions.filter(Boolean).map((a) => {
                 const Icon = a.icon;
                 return (
@@ -610,23 +621,24 @@ export function ActionSheet({ open, onOpenChange, title, description, actions })
                     key={a.label}
                     type="button"
                     onClick={() => {
+                      haptic("light");
                       onOpenChange(false);
                       a.onSelect?.();
                     }}
                     className={cn(
-                      "tap flex w-full items-center gap-3.5 border-b border-slate-100 px-5 py-3.5 text-left last:border-b-0 dark:border-slate-800",
+                      "tap flex w-full items-center gap-3.5 border-b border-slate-200/60 px-5 py-3.5 text-left last:border-b-0 dark:border-white/10",
                       a.destructive ? "text-red-600 dark:text-red-400" : "text-ink"
                     )}
                   >
                     {Icon && (
                       <span
                         className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]",
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]",
                           a.destructive
-                            ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
+                            ? "bg-red-500/12 text-red-600 dark:bg-red-500/20 dark:text-red-400"
                             : a.primary
                               ? "bg-ink text-mint"
-                              : "bg-slate-100 text-ink-soft dark:bg-slate-800 dark:text-slate-200"
+                              : "bg-slate-900/[0.06] text-ink-soft dark:bg-white/10 dark:text-slate-200"
                         )}
                       >
                         <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
@@ -641,7 +653,10 @@ export function ActionSheet({ open, onOpenChange, title, description, actions })
               })}
             </div>
           </div>
-          <DialogPrimitive.Close className="press mt-2 h-[52px] w-full rounded-[18px] bg-white text-[15px] font-semibold text-ink shadow-sheet dark:bg-slate-900">
+          <DialogPrimitive.Close
+            onClick={() => haptic("light")}
+            className="liquid-glass-sheet press mt-2 h-[52px] w-full rounded-[18px] text-[15px] font-semibold text-ink"
+          >
             Cancel
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>

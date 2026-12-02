@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DensityToggle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/layout/status-badge";
@@ -243,7 +243,12 @@ export function MembersView({ ledger, initialOpen = false }) {
                       >
                         <div className="flex items-center gap-2 px-4 py-3">
                           <Link href={`/members/${m.id}`} className="tap -my-3 -ml-4 flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
-                            <Avatar name={m.name} id={m.id} />
+                            <Avatar
+                              name={m.name}
+                              id={m.id}
+                              progress={m.assignedCents > 0 ? pct : undefined}
+                              settled={m.assignedCents > 0 && m.balanceCents <= 0}
+                            />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[14.5px] font-medium text-ink">{m.name}</p>
                               <p className="mt-0.5 truncate text-[12.5px] text-slate-500">
@@ -276,8 +281,8 @@ export function MembersView({ ledger, initialOpen = false }) {
           {/* ==================== DESKTOP TABLE VIEW (md+) ==================== */}
           {showDesktop && (
           <Card className="hidden md:block">
-            <div className="border-b p-4">
-              <div className="relative max-w-sm">
+            <div className="flex items-center justify-between gap-3 border-b p-4">
+              <div className="relative w-full max-w-sm">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={query}
@@ -290,6 +295,7 @@ export function MembersView({ ledger, initialOpen = false }) {
                   className="pl-9"
                 />
               </div>
+              <DensityToggle />
             </div>
             {filtered.length === 0 ? (
               <EmptyState icon={Search} title="No matching members" description="Try a different name or clear the search." />
@@ -309,11 +315,18 @@ export function MembersView({ ledger, initialOpen = false }) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map((m) => (
+                  {rows.map((m) => {
+                    const pct = m.assignedCents > 0 ? (m.paidCents / m.assignedCents) * 100 : undefined;
+                    return (
                     <TableRow key={m.id}>
                       <TableCell>
                         <Link href={`/members/${m.id}`} className="group flex items-center gap-3">
-                          <Avatar name={m.name} id={m.id} />
+                          <Avatar
+                            name={m.name}
+                            id={m.id}
+                            progress={pct}
+                            settled={m.assignedCents > 0 && m.balanceCents <= 0}
+                          />
                           <span className="min-w-0">
                             <span className="block truncate font-medium group-hover:underline group-hover:underline-offset-4">{m.name}</span>
                             {m.contact && <span className="block truncate text-[12px] text-muted-foreground">{m.contact}</span>}
@@ -350,7 +363,8 @@ export function MembersView({ ledger, initialOpen = false }) {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                    );
+                  })}
                 </TableBody>
               </Table>
             )}

@@ -9,9 +9,22 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { maskMoney, useUI } from "@/components/layout/ui-provider";
 import { formatPHP } from "@/lib/utils";
 
-// Teal leads; the rest step through ink and cool grays so categories stay distinct without a rainbow.
+// Accent leads; the rest step through ink and cool grays so categories stay distinct without a rainbow.
 export const CHART_COLORS = ["#00ADB5", "#222831", "#5FC4C9", "#6B7380", "#A9B0BA", "#CDEFF0"];
 const DARK_CHART_COLORS = ["#5CD3A3", "#38BDF8", "#818CF8", "#F59E0B", "#94A3B8", "#2DD4BF"];
+
+const ACCENT_CHART_PRIMARY = {
+  mint: { light: "#00ADB5", dark: "#5CD3A3" },
+  ocean: { light: "#0284C7", dark: "#38BDF8" },
+  violet: { light: "#7C3AED", dark: "#A78BFA" },
+  amber: { light: "#D97706", dark: "#FBBF24" },
+  mono: { light: "#1E293B", dark: "#E2E8F0" },
+};
+
+function primaryChartColor(accent, dark) {
+  const pair = ACCENT_CHART_PRIMARY[accent] ?? ACCENT_CHART_PRIMARY.mint;
+  return dark ? pair.dark : pair.light;
+}
 
 const pesos = (cents) => Math.round(cents) / 100;
 const compact = (v) => (v >= 1000 ? `₱${+(v / 1000).toFixed(1)}k` : `₱${v}`);
@@ -63,12 +76,12 @@ export function ChartCard({ title, description, empty, emptyText = "No data yet"
 
 /** Bar chart of { label, totalCents } rows (daily, weekly or monthly spending). */
 export const SpendingBarChart = memo(function SpendingBarChart({ title, description, data, emptyText, tickInterval = "preserveStartEnd" }) {
-  const { resolvedTheme, privacyMode } = useUI();
+  const { resolvedTheme, accent, privacyMode } = useUI();
   const dark = resolvedTheme === "dark";
   const axis = useMemo(() => ({ fontSize: 11, fill: dark ? "#94A3B8" : "#7A828E", fontFamily: "var(--font-geist-mono)" }), [dark]);
   const grid = dark ? "#1E293B" : "#EDF0F3";
   const cursorFill = dark ? "rgba(148, 163, 184, 0.08)" : "#F3F5F7";
-  const barFill = dark ? "#5CD3A3" : "#00ADB5";
+  const barFill = primaryChartColor(accent, dark);
 
   const rows = useMemo(() => data.map((d) => ({ label: d.label, amount: pesos(d.totalCents) })), [data]);
   const total = useMemo(() => data.reduce((s, d) => s + d.totalCents, 0), [data]);
@@ -94,12 +107,12 @@ export const SpendingBarChart = memo(function SpendingBarChart({ title, descript
 
 /** Bare bar chart (used inside the Reports period summary card without a second card frame). */
 export const SpendingBarChartInline = memo(function SpendingBarChartInline({ data }) {
-  const { resolvedTheme, privacyMode } = useUI();
+  const { resolvedTheme, accent, privacyMode } = useUI();
   const dark = resolvedTheme === "dark";
   const axis = useMemo(() => ({ fontSize: 11, fill: dark ? "#94A3B8" : "#7A828E", fontFamily: "var(--font-geist-mono)" }), [dark]);
   const grid = dark ? "#1E293B" : "#EDF0F3";
   const cursorFill = dark ? "rgba(148, 163, 184, 0.08)" : "#F3F5F7";
-  const barFill = dark ? "#5CD3A3" : "#00ADB5";
+  const barFill = primaryChartColor(accent, dark);
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -122,9 +135,13 @@ export const SpendingBarChartInline = memo(function SpendingBarChartInline({ dat
 
 /** Donut chart of categories [{ category, totalCents }] with a ranked legend beside it. */
 export const CategoryChart = memo(function CategoryChart({ title = "Spending by category", description, data }) {
-  const { resolvedTheme, privacyMode } = useUI();
+  const { resolvedTheme, accent, privacyMode } = useUI();
   const dark = resolvedTheme === "dark";
-  const palette = dark ? DARK_CHART_COLORS : CHART_COLORS;
+  const palette = useMemo(() => {
+    const base = dark ? [...DARK_CHART_COLORS] : [...CHART_COLORS];
+    base[0] = primaryChartColor(accent, dark);
+    return base;
+  }, [accent, dark]);
   const rows = useMemo(() => data.map((d) => ({ name: d.category, value: pesos(d.totalCents) })), [data]);
   const total = useMemo(() => data.reduce((s, d) => s + d.totalCents, 0), [data]);
   const [mounted, setMounted] = useState(false);
@@ -187,7 +204,7 @@ export const CategoryChart = memo(function CategoryChart({ title = "Spending by 
 
 /** Settled vs outstanding comparison. */
 export const SettlementChart = memo(function SettlementChart({ title = "Settled vs unsettled", description, settledCents, outstandingCents }) {
-  const { resolvedTheme, privacyMode } = useUI();
+  const { resolvedTheme, accent, privacyMode } = useUI();
   const dark = resolvedTheme === "dark";
   const axis = useMemo(() => ({ fontSize: 11, fill: dark ? "#94A3B8" : "#7A828E", fontFamily: "var(--font-geist-mono)" }), [dark]);
   const grid = dark ? "#1E293B" : "#EDF0F3";
@@ -195,10 +212,10 @@ export const SettlementChart = memo(function SettlementChart({ title = "Settled 
 
   const rows = useMemo(
     () => [
-      { name: "Received", value: pesos(settledCents), fill: dark ? "#5CD3A3" : "#00ADB5" },
+      { name: "Received", value: pesos(settledCents), fill: primaryChartColor(accent, dark) },
       { name: "Outstanding", value: pesos(outstandingCents), fill: dark ? "#475569" : "#222831" },
     ],
-    [settledCents, outstandingCents, dark]
+    [settledCents, outstandingCents, accent, dark]
   );
   return (
     <ChartCard title={title} description={description} empty={settledCents === 0 && outstandingCents === 0} emptyText="Nothing to compare yet">

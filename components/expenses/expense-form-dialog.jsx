@@ -19,11 +19,11 @@ import { centsToDecimal, cn, evaluateMoneyExpression, formatPHP, parseAmount, sp
 
 const parseMoneyField = (raw) => parseAmount(raw) ?? evaluateMoneyExpression(raw);
 
-const blank = () => ({
+const blank = (defaultDate = "") => ({
   description: "",
   category: "Lunch",
   total: "",
-  date: todayISO(),
+  date: defaultDate || todayISO(),
   paidBy: "",
   notes: "",
   receiptPath: null,
@@ -66,7 +66,7 @@ function fromExpense(expense, members, { asDuplicate = false } = {}) {
   };
 }
 
-export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplicateFrom = null, onSaved }) {
+export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplicateFrom = null, defaultDate = "", onSaved }) {
   const editing = Boolean(expense);
   const { members, expenses = [] } = ledger;
   const [form, setForm] = useState(blank);
@@ -98,13 +98,13 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
       } else if (duplicateFrom) {
         setForm(fromExpense(duplicateFrom, members, { asDuplicate: true }));
       } else {
-        setForm(blank());
+        setForm(blank(defaultDate));
       }
       setError("");
       setSubmitted(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, expense?.id, duplicateFrom?.id]);
+  }, [open, expense?.id, duplicateFrom?.id, defaultDate]);
 
   const update = (patch) => setForm((f) => ({ ...f, ...patch }));
 

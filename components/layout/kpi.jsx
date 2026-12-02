@@ -1,7 +1,26 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn, formatPHP } from "@/lib/utils";
+import { useAnimatedNumber } from "@/hooks/use-animated-number";
 import { maskMoney, useUI } from "@/components/layout/ui-provider";
+
+const PESO_RE = /^(-?)₱([\d,]+)\.(\d{2})$/;
+const INT_RE = /^-?\d+$/;
+
+function parseAnimatable(value) {
+  if (typeof value !== "string") return { kind: "raw", target: 0 };
+  const pesoMatch = value.match(PESO_RE);
+  if (pesoMatch) {
+    const sign = pesoMatch[1] === "-" ? -1 : 1;
+    const whole = Number.parseInt(pesoMatch[2].replace(/,/g, ""), 10) || 0;
+    const frac = Number.parseInt(pesoMatch[3], 10) || 0;
+    return { kind: "peso", target: sign * (whole * 100 + frac) };
+  }
+  if (INT_RE.test(value)) {
+    return { kind: "int", target: Number.parseInt(value, 10) || 0 };
+  }
+  return { kind: "raw", target: 0 };
+}
 
 /** One bordered strip, cells separated by hairlines. */
 export function KpiStrip({ className, children, cols = 4 }) {
@@ -20,7 +39,17 @@ export function KpiStrip({ className, children, cols = 4 }) {
 
 export function Kpi({ label, value, hint, tone, children }) {
   const { privacyMode } = useUI();
-  const displayValue = maskMoney(value, privacyMode);
+  const parsed = parseAnimatable(value);
+  const animated = useAnimatedNumber(parsed.target);
+
+  const formatted =
+    parsed.kind === "peso"
+      ? formatPHP(animated)
+      : parsed.kind === "int"
+        ? String(animated)
+        : value;
+  const displayValue = maskMoney(formatted, privacyMode);
+
   return (
     <div className="flex min-w-0 flex-col gap-1.5 px-3.5 py-3 text-slate-900 dark:text-slate-100 sm:gap-2 sm:px-5 sm:py-4">
       <p className="eyebrow flex items-center gap-1.5 truncate text-[10px] text-slate-600 dark:text-slate-400 sm:text-[11px]">
@@ -37,7 +66,7 @@ export function Kpi({ label, value, hint, tone, children }) {
 }
 
 /** Thin progress meter: how much of what was owed has come back. */
-export function Meter({ value, className, tone = "bg-teal-600" }) {
+export function Meter({ value, className, tone = "bg-mint-deep dark:bg-mint" }) {
   const pct = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   return (
     <div

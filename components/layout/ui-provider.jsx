@@ -5,12 +5,29 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const THEME_KEY = "utang-theme";
 const PRIVACY_KEY = "utang-privacy";
 const SIDEBAR_KEY = "utang-sidebar-collapsed";
+const ACCENT_KEY = "utang-accent";
+const DENSITY_KEY = "utang-density";
+
+export const ACCENT_THEMES = [
+  { id: "mint", label: "Mint", swatch: "#5CD3A3" },
+  { id: "ocean", label: "Ocean", swatch: "#38BDF8" },
+  { id: "violet", label: "Violet", swatch: "#A78BFA" },
+  { id: "amber", label: "Amber", swatch: "#F59E0B" },
+  { id: "mono", label: "Mono", swatch: "#64748B" },
+];
+
+const VALID_ACCENTS = new Set(ACCENT_THEMES.map((a) => a.id));
 
 const UIContext = createContext({
   theme: "system",
   resolvedTheme: "light",
   setTheme: () => {},
   cycleTheme: () => {},
+  accent: "mint",
+  setAccent: () => {},
+  tableDensity: "comfortable",
+  setTableDensity: () => {},
+  toggleTableDensity: () => {},
   privacyMode: false,
   setPrivacyMode: () => {},
   togglePrivacy: () => {},
@@ -42,6 +59,8 @@ function applyThemeToDom(resolved) {
 export function UIProvider({ children }) {
   const [theme, setThemeState] = useState("system");
   const [resolvedTheme, setResolvedTheme] = useState("light");
+  const [accent, setAccentState] = useState("mint");
+  const [tableDensity, setDensityState] = useState("comfortable");
   const [privacyMode, setPrivacyState] = useState(false);
   const [sidebarCollapsed, setSidebarState] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -55,6 +74,16 @@ export function UIProvider({ children }) {
       setThemeState(nextTheme);
       setResolvedTheme(nextResolved);
       applyThemeToDom(nextResolved);
+
+      const savedAccent = localStorage.getItem(ACCENT_KEY);
+      const nextAccent = VALID_ACCENTS.has(savedAccent) ? savedAccent : "mint";
+      setAccentState(nextAccent);
+      document.documentElement.dataset.accent = nextAccent;
+
+      const savedDensity = localStorage.getItem(DENSITY_KEY);
+      const nextDensity = savedDensity === "compact" ? "compact" : "comfortable";
+      setDensityState(nextDensity);
+      document.documentElement.dataset.density = nextDensity;
 
       const savedPrivacy = localStorage.getItem(PRIVACY_KEY) === "true";
       setPrivacyState(savedPrivacy);
@@ -97,6 +126,32 @@ export function UIProvider({ children }) {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   }, [resolvedTheme, setTheme]);
 
+  const setAccent = useCallback((next) => {
+    const valid = VALID_ACCENTS.has(next) ? next : "mint";
+    setAccentState(valid);
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.accent = valid;
+    }
+    try {
+      localStorage.setItem(ACCENT_KEY, valid);
+    } catch {}
+  }, []);
+
+  const setTableDensity = useCallback((next) => {
+    const valid = next === "compact" ? "compact" : "comfortable";
+    setDensityState(valid);
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.density = valid;
+    }
+    try {
+      localStorage.setItem(DENSITY_KEY, valid);
+    } catch {}
+  }, []);
+
+  const toggleTableDensity = useCallback(() => {
+    setTableDensity(tableDensity === "compact" ? "comfortable" : "compact");
+  }, [tableDensity, setTableDensity]);
+
   const setPrivacyMode = useCallback((val) => {
     const next = Boolean(val);
     setPrivacyState(next);
@@ -133,6 +188,11 @@ export function UIProvider({ children }) {
       resolvedTheme,
       setTheme,
       cycleTheme,
+      accent,
+      setAccent,
+      tableDensity,
+      setTableDensity,
+      toggleTableDensity,
       privacyMode,
       setPrivacyMode,
       togglePrivacy,
@@ -142,7 +202,24 @@ export function UIProvider({ children }) {
       commandOpen,
       setCommandOpen,
     }),
-    [theme, resolvedTheme, setTheme, cycleTheme, privacyMode, setPrivacyMode, togglePrivacy, sidebarCollapsed, setSidebarCollapsed, toggleSidebar, commandOpen]
+    [
+      theme,
+      resolvedTheme,
+      setTheme,
+      cycleTheme,
+      accent,
+      setAccent,
+      tableDensity,
+      setTableDensity,
+      toggleTableDensity,
+      privacyMode,
+      setPrivacyMode,
+      togglePrivacy,
+      sidebarCollapsed,
+      setSidebarCollapsed,
+      toggleSidebar,
+      commandOpen,
+    ]
   );
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

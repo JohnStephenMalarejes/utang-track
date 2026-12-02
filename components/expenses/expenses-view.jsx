@@ -1,7 +1,21 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
-import { Copy, Eye, Paperclip, Pencil, Plus, Receipt, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import {
+  CalendarDays,
+  Copy,
+  Eye,
+  Images,
+  LayoutList,
+  Paperclip,
+  Pencil,
+  Plus,
+  Receipt,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from "lucide-react";
 import { deleteExpense } from "@/app/actions/expenses";
 import { useServerAction } from "@/hooks/use-server-action";
 import { useOpenNewTrigger } from "@/hooks/use-new-trigger";
@@ -11,7 +25,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DensityToggle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/layout/status-badge";
@@ -35,10 +49,18 @@ import {
 import { maskMoney, useUI } from "@/components/layout/ui-provider";
 import { ExpenseFormDialog } from "./expense-form-dialog";
 import { ExpenseDetailDialog } from "./expense-detail-dialog";
+import { SpendingCalendar } from "./spending-calendar";
+import { ReceiptGallery, buildAttachmentList } from "./receipt-gallery";
 import { CATEGORIES, PAGE_SIZE, STATUS_LABELS } from "@/lib/constants";
-import { buildLedgerPdf, formatDate, formatPHP, sumCents, todayISO } from "@/lib/utils";
+import { buildLedgerPdf, cn, formatDate, formatPHP, haptic, sumCents, todayISO } from "@/lib/utils";
 
 const NO_FILTERS = { query: "", from: "", to: "", category: "", member: "", status: "" };
+
+const VIEW_MODES = [
+  { id: "list", label: "List", icon: LayoutList },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "gallery", label: "Receipts", icon: Images },
+];
 
 export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" }) {
   const { expenses, members } = ledger;
@@ -46,11 +68,13 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
   const viewport = useViewport(768);
   const showMobile = viewport !== "desktop";
   const showDesktop = viewport !== "mobile";
+  const [viewMode, setViewMode] = useState("list");
   const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, query: initialQuery }));
   const deferredQuery = useDeferredValue(filters.query);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(initialOpen);
+  const [defaultDate, setDefaultDate] = useState("");
   const [editing, setEditing] = useState(null);
   const [duplicating, setDuplicating] = useState(null);
   const [viewing, setViewing] = useState(null);
@@ -63,6 +87,11 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
   };
   const filtersActive = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
   const extraFilterCount = [filters.category, filters.member, filters.from, filters.to].filter(Boolean).length;
+
+  const attachmentCount = useMemo(
+    () => buildAttachmentList(expenses, ledger.payments).length,
+    [expenses, ledger.payments]
+  );
 
   const filtered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
@@ -99,9 +128,10 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
   // The live copy of the expense being viewed, so details refresh after edits
   const viewingLive = viewing ? expenses.find((e) => e.id === viewing.id) ?? null : null;
 
-  function openForm(expense = null) {
+  function openForm(expense = null, presetDate = "") {
     setEditing(expense);
     setDuplicating(null);
+    setDefaultDate(presetDate || "");
     setFormOpen(true);
   }
 
@@ -110,6 +140,7 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
   function openDuplicate(expense) {
     setEditing(null);
     setDuplicating(expense);
+    setDefaultDate("");
     setFormOpen(true);
   }
 
@@ -120,7 +151,7 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
       <PageHeader
         eyebrow="Ledger"
         title="Expenses"
-        description="Every shared bill and how it was split."
+        description="Every shared bill, calendar heatmap, and attached receipt."
         mobileSubtitle={
           expenses.length > 0
             ? `${filtered.length} ${filtered.length === 1 ? "bill" : "bills"} · ${maskMoney(formatPHP(filteredTotal), privacyMode)}`
@@ -169,7 +200,63 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
         </Button>
       </PageHeader>
 
-      {expenses.length === 0 ? (
+      {/* View Mode Switcher: List | Calendar | Receipts */}
+      {(expenses.length > 0 || attachmentCount > 0) && (
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Expense view mode"
+            className="inline-flex items-center gap-1 rounded-xl bg-white p-1 shadow-hairline dark:bg-slate-900"
+          >
+            {VIEW_MODES.map((m) => {
+              const Icon = m.icon;
+              const active = viewMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    if (!active) haptic("light");
+                    setViewMode(m.id);
+                  }}
+                  className={cn(
+                    "press inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "bg-ink text-white"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>{m.label}</span>
+                  {m.id === "gallery" && attachmentCount > 0 && (
+                    <span className={cn("tabular text-[11px]", active ? "opacity-80" : "text-slate-400 dark:text-slate-500")}>
+                      {attachmentCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {viewMode === "calendar" && filtersActive && (
+            <Button variant="ghost" size="sm" onClick={() => (setFilters(NO_FILTERS), setPage(1))}>
+              <X /> Clear filters
+            </Button>
+          )}
+        </div>
+      )}
+
+      {viewMode === "gallery" ? (
+        <ReceiptGallery expenses={expenses} payments={ledger.payments} onSelectExpense={setViewing} />
+      ) : viewMode === "calendar" ? (
+        <SpendingCalendar
+          expenses={filtered}
+          onSelectExpense={setViewing}
+          onAddExpense={(isoDate) => openForm(null, isoDate)}
+        />
+      ) : expenses.length === 0 ? (
         <Card>
           <EmptyState icon={Receipt} title="No expenses yet" description="Add a bill, choose who shared it and how to split it, and it will show up here.">
             <Button onClick={() => openForm()}>
@@ -303,7 +390,12 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
                               onClick={() => setViewing(e)}
                               className="tap"
                               leading={<CategoryGlyph category={e.category} />}
-                              title={e.description}
+                              title={
+                                <span className="inline-flex items-center gap-1.5">
+                                  <span className="truncate">{e.description}</span>
+                                  {e.receiptPath && <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Has receipt photo" />}
+                                </span>
+                              }
                               subtitle={`Paid by ${e.paidByName ?? "You"} · ${people.join(", ")}`}
                               trailing={
                                 <div className="shrink-0 text-right">
@@ -364,20 +456,23 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
                   </Select>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3 pt-0.5">
-                <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <span>From</span>
-                  <Input type="date" value={filters.from} onChange={setFilter("from")} aria-label="From date" className="h-8 w-auto" />
-                </label>
-                <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <span>To</span>
-                  <Input type="date" value={filters.to} onChange={setFilter("to")} aria-label="To date" className="h-8 w-auto" />
-                </label>
-                {filtersActive && (
-                  <Button variant="ghost" size="sm" onClick={() => (setFilters(NO_FILTERS), setPage(1))}>
-                    <X /> Clear filters
-                  </Button>
-                )}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <span>From</span>
+                    <Input type="date" value={filters.from} onChange={setFilter("from")} aria-label="From date" className="h-8 w-auto" />
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <span>To</span>
+                    <Input type="date" value={filters.to} onChange={setFilter("to")} aria-label="To date" className="h-8 w-auto" />
+                  </label>
+                  {filtersActive && (
+                    <Button variant="ghost" size="sm" onClick={() => (setFilters(NO_FILTERS), setPage(1))}>
+                      <X /> Clear filters
+                    </Button>
+                  )}
+                </div>
+                <DensityToggle />
               </div>
             </div>
 
@@ -464,6 +559,7 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
         ledger={ledger}
         expense={editing}
         duplicateFrom={duplicating}
+        defaultDate={defaultDate}
         onSaved={(isNew) => {
           if (isNew) setPage(1);
         }}

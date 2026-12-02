@@ -14,6 +14,7 @@ import {
   PanelLeft,
   Plus,
   Receipt,
+  Rows4,
   Search,
   Settings,
   Sun,
@@ -30,7 +31,17 @@ import { buildGroupSingilMessage, buildSingilMessage, cn, formatDate, formatPHP 
 export function CommandPalette({ index }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { commandOpen, setCommandOpen, resolvedTheme, cycleTheme, privacyMode, togglePrivacy, toggleSidebar } = useUI();
+  const {
+    commandOpen,
+    setCommandOpen,
+    resolvedTheme,
+    cycleTheme,
+    tableDensity,
+    toggleTableDensity,
+    privacyMode,
+    togglePrivacy,
+    toggleSidebar,
+  } = useUI();
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef(null);
@@ -177,6 +188,17 @@ export function CommandPalette({ index }) {
         },
       },
       {
+        id: "act-density",
+        label: tableDensity === "compact" ? "Switch tables to Comfortable spacing" : "Switch tables to Compact spacing",
+        subtitle: "Toggle desktop table row density",
+        keywords: "table compact comfortable rows density spacing",
+        icon: Rows4,
+        onSelect: () => {
+          toggleTableDensity();
+          close();
+        },
+      },
+      {
         id: "act-sidebar",
         label: "Toggle desktop sidebar",
         subtitle: "Collapse or expand navigation rail",
@@ -232,7 +254,7 @@ export function CommandPalette({ index }) {
     if (q && navPages.length > 0) out.push({ title: "Go to", items: navPages });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, members, recentExpenses, allUnpaidShares, paymentDetails, pathname, privacyMode, resolvedTheme]);
+  }, [query, members, recentExpenses, allUnpaidShares, paymentDetails, pathname, privacyMode, resolvedTheme, tableDensity]);
 
   const flatItems = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
@@ -320,7 +342,17 @@ export function CommandPalette({ index }) {
                               )}
                             >
                               {item.type === "member" ? (
-                                <Avatar name={item.member.name} id={item.member.id} size="sm" />
+                                <Avatar
+                                  name={item.member.name}
+                                  id={item.member.id}
+                                  size="sm"
+                                  progress={
+                                    item.member.assignedCents > 0
+                                      ? (item.member.paidCents / item.member.assignedCents) * 100
+                                      : undefined
+                                  }
+                                  settled={item.member.assignedCents > 0 && item.member.balanceCents <= 0}
+                                />
                               ) : (
                                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                   <Icon className="h-3.5 w-3.5" />

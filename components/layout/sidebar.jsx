@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -31,7 +31,7 @@ import { useViewport } from "@/hooks/use-viewport";
 import { Button } from "@/components/ui/button";
 import { ActionSheet } from "@/components/layout/mobile";
 import { useUI } from "@/components/layout/ui-provider";
-import { cn } from "@/lib/utils";
+import { cn, haptic } from "@/lib/utils";
 
 const NAV_GROUPS = [
   {
@@ -75,6 +75,7 @@ export function BrandMark({ className }) {
         <path
           d="M77 63.5C77 67.0899 74.0899 70 70.5 70H49.8C47.4746 70 45.8131 67.7516 46.4952 65.5282L58.213 27.3396C58.8417 25.2905 60.7345 24 62.8782 24H70.5C74.0899 24 77 26.9101 77 30.5V63.5Z"
           fill="#5CD3A3"
+          className="fill-mint transition-colors duration-200"
         />
       </svg>
     </span>
@@ -285,7 +286,7 @@ function Topbar({ pathname }) {
   );
 }
 
-/** Mobile top bar + bottom tab bar with a centre "create" key (< lg). */
+/** Mobile top bar + iOS 27 Liquid Glass floating bottom tab bar (< lg). */
 function MobileAppShell({ pathname, email }) {
   const router = useRouter();
   const { privacyMode, togglePrivacy, resolvedTheme, cycleTheme, setCommandOpen } = useUI();
@@ -296,14 +297,22 @@ function MobileAppShell({ pathname, email }) {
   const reportsActive = isActive(pathname, "/reports");
   const initial = (email || "A").trim().charAt(0).toUpperCase();
 
+  const activeTabIdx = MOBILE_TABS.findIndex((tab) => isActive(pathname, tab.href));
+  const lastTabIdxRef = useRef(0);
+  if (activeTabIdx !== -1) {
+    lastTabIdxRef.current = activeTabIdx;
+  }
+  const pillIndex = activeTabIdx !== -1 ? activeTabIdx : lastTabIdxRef.current;
+
   return (
     <>
-      {/* Top bar: brand on root screens, back button on detail screens */}
-      <header className="order-1 shrink-0 z-30 touch-none select-none border-b border-slate-200/70 bg-canvas/[0.98] pt-[env(safe-area-inset-top)] dark:border-slate-800/80 lg:hidden">
+      {/* Top bar: iOS 27 Liquid Glass frosted bar (fixed & non-movable) */}
+      <header className="liquid-glass-header order-1 shrink-0 z-30 touch-none select-none pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           {isDetail ? (
             <Link
               href={current.href}
+              onClick={() => haptic("light")}
               className="press -ml-1.5 inline-flex h-10 items-center gap-0.5 rounded-full pl-1 pr-3 text-[15px] font-medium text-ink"
               aria-label={`Back to ${current.label}`}
             >
@@ -322,50 +331,63 @@ function MobileAppShell({ pathname, email }) {
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setCommandOpen(true)}
+              onClick={() => {
+                haptic("light");
+                setCommandOpen(true);
+              }}
               aria-label="Quick search"
-              className="press inline-flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors hover:bg-white dark:hover:bg-slate-800"
+              className="press inline-flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors hover:bg-white/75 dark:hover:bg-slate-800/80"
             >
               <Search className="h-[18px] w-[18px]" strokeWidth={1.9} />
             </button>
             <button
               type="button"
-              onClick={togglePrivacy}
+              onClick={() => {
+                haptic("light");
+                togglePrivacy();
+              }}
               aria-pressed={privacyMode}
               aria-label={privacyMode ? "Show peso amounts" : "Hide peso amounts"}
               className={cn(
                 "press inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors",
-                privacyMode ? "bg-teal-600 text-white" : "text-ink hover:bg-white dark:hover:bg-slate-800"
+                privacyMode ? "bg-ink text-white" : "text-ink hover:bg-white/75 dark:hover:bg-slate-800/80"
               )}
             >
               {privacyMode ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.9} /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.9} />}
             </button>
             <button
               type="button"
-              onClick={cycleTheme}
+              onClick={() => {
+                haptic("light");
+                cycleTheme();
+              }}
               aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="press inline-flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors hover:bg-white dark:hover:bg-slate-800"
+              className="press inline-flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors hover:bg-white/75 dark:hover:bg-slate-800/80"
             >
               {resolvedTheme === "dark" ? <Sun className="h-[18px] w-[18px]" strokeWidth={1.9} /> : <Moon className="h-[18px] w-[18px]" strokeWidth={1.9} />}
             </button>
             <Link
               href="/reports"
+              onClick={() => haptic("light")}
               aria-label="Reports"
               aria-current={reportsActive ? "page" : undefined}
               className={cn(
                 "press inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors",
-                reportsActive ? "bg-ink text-white" : "text-ink hover:bg-white dark:hover:bg-slate-800"
+                reportsActive ? "bg-ink text-white" : "text-ink hover:bg-white/75 dark:hover:bg-slate-800/80"
               )}
             >
               <BarChart3 className="h-[18px] w-[18px]" strokeWidth={1.9} />
             </Link>
             <Link
               href="/settings"
+              onClick={() => haptic("light")}
               aria-label="Settings and account"
               aria-current={settingsActive ? "page" : undefined}
               className={cn(
                 "press ml-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full text-[13px] font-semibold transition-colors",
-                settingsActive ? "bg-ink text-white" : "bg-white text-ink shadow-hairline dark:bg-slate-900"
+                settingsActive
+                  ? "bg-ink text-white"
+                  : "bg-white/85 text-ink shadow-hairline ring-1 ring-slate-900/5 dark:bg-slate-800/85 dark:ring-white/10"
               )}
             >
               {initial}
@@ -374,29 +396,47 @@ function MobileAppShell({ pathname, email }) {
         </div>
       </header>
 
-      {/* Bottom tab bar */}
+      {/* iOS 27 Liquid Glass floating bottom navigation bar (fixed & non-movable) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-24 bg-gradient-to-t from-canvas/80 via-canvas/30 to-transparent dark:from-slate-950/85 dark:via-slate-950/35 lg:hidden"
+      />
       <nav
         aria-label="Primary"
-        className="order-3 shrink-0 z-40 touch-none select-none border-t border-slate-200/80 bg-white/[0.98] pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950/95 lg:hidden [&_a]:touch-none [&_button]:touch-none"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3.5 pb-[calc(env(safe-area-inset-bottom)+10px)] lg:hidden"
       >
-        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-5 items-center px-2">
-          {MOBILE_TABS.slice(0, 2).map((tab) => (
-            <TabLink key={tab.href} {...tab} active={isActive(pathname, tab.href)} />
-          ))}
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              aria-label="Create new"
-              aria-haspopup="dialog"
-              className="press flex h-11 w-11 items-center justify-center rounded-[14px] bg-ink text-mint shadow-[0_6px_16px_-6px_rgba(20,28,58,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2"
-            >
-              <Plus className="h-[22px] w-[22px]" strokeWidth={2.4} />
-            </button>
+        <div className="mx-auto flex max-w-md items-center gap-2.5">
+          {/* Floating 4-tab Liquid Glass stadium capsule */}
+          <div className="liquid-glass pointer-events-auto h-[62px] flex-1 touch-none select-none rounded-full p-[5px] [&_a]:touch-none">
+            <div className="relative grid h-full w-full grid-cols-4">
+              {/* Sliding refractive active selection pill */}
+              <span
+                aria-hidden="true"
+                style={{
+                  transform: `translate3d(${pillIndex * 100}%, 0, 0)`,
+                  opacity: activeTabIdx !== -1 ? 1 : 0,
+                }}
+                className="liquid-glass-active pointer-events-none absolute inset-y-0 left-0 w-1/4 rounded-full transition-[transform,opacity] duration-300"
+              />
+              {MOBILE_TABS.map((tab, idx) => (
+                <TabLink key={tab.href} {...tab} active={idx === activeTabIdx} />
+              ))}
+            </div>
           </div>
-          {MOBILE_TABS.slice(2).map((tab) => (
-            <TabLink key={tab.href} {...tab} active={isActive(pathname, tab.href)} />
-          ))}
+
+          {/* Detached iOS 27 circular Liquid Glass Create orb */}
+          <button
+            type="button"
+            onClick={() => {
+              haptic("medium");
+              setCreateOpen(true);
+            }}
+            aria-label="Create new"
+            aria-haspopup="dialog"
+            className="liquid-glass-orb pointer-events-auto flex h-[60px] w-[60px] shrink-0 touch-none select-none items-center justify-center rounded-full transition-transform duration-200 active:scale-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+          >
+            <Plus className="h-[24px] w-[24px]" strokeWidth={2.5} />
+          </button>
         </div>
       </nav>
 
@@ -416,17 +456,29 @@ function MobileAppShell({ pathname, email }) {
 
 function TabLink({ href, label, icon: Icon, active }) {
   return (
-    <Link href={href} aria-current={active ? "page" : undefined} className="press flex h-full flex-col items-center justify-center gap-[3px] focus-visible:outline-none">
-      <Icon className={cn("h-[21px] w-[21px] transition-colors", active ? "text-ink" : "text-slate-400 dark:text-slate-500")} strokeWidth={active ? 2.2 : 1.8} />
+    <Link
+      href={href}
+      onClick={() => {
+        if (!active) haptic("light");
+      }}
+      aria-current={active ? "page" : undefined}
+      className="relative z-10 flex h-full flex-col items-center justify-center gap-[3px] rounded-full transition-transform duration-150 active:scale-[0.95] focus-visible:outline-none"
+    >
+      <Icon
+        className={cn(
+          "h-[20px] w-[20px] transition-colors duration-200",
+          active ? "text-ink dark:text-mint" : "text-slate-500 dark:text-slate-400"
+        )}
+        strokeWidth={active ? 2.25 : 1.8}
+      />
       <span
         className={cn(
-          "text-[10.5px] leading-none tracking-[-0.005em] transition-colors",
-          active ? "font-semibold text-ink" : "font-medium text-slate-500 dark:text-slate-400"
+          "text-[10.5px] leading-none tracking-[-0.01em] transition-colors duration-200",
+          active ? "font-semibold text-ink dark:text-white" : "font-medium text-slate-600 dark:text-slate-400"
         )}
       >
         {label}
       </span>
-      <span className={cn("mt-0.5 h-[3px] w-[3px] rounded-full", active ? "bg-mint-deep" : "bg-transparent")} aria-hidden="true" />
     </Link>
   );
 }
