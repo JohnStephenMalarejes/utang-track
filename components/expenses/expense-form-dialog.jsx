@@ -277,7 +277,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
                 label="Description"
                 htmlFor="exp-desc"
@@ -323,7 +323,7 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
             </div>
 
             {members.length > 0 && (
-              <fieldset className="space-y-3">
+              <fieldset className="min-w-0 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <legend className="text-[13px] font-medium">Participants and shares</legend>
                   <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800" role="group" aria-label="Splitting method">
@@ -421,9 +421,14 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                   </div>
                 )}
 
-                <ul className="divide-y rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800 md:rounded-lg">
-                  <li className="flex items-center justify-between gap-3 bg-muted/30 px-3.5 py-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                <ul className="divide-y overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800 md:rounded-lg">
+                  <li
+                    className={cn(
+                      "flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors",
+                      form.includeUser ? "bg-mint/10 dark:bg-mint/[0.08]" : "bg-muted/30"
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <Checkbox
                         id="part-user"
                         checked={Boolean(form.includeUser)}
@@ -434,16 +439,16 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                           })
                         }
                       />
-                      <label htmlFor="part-user" className="min-w-0 cursor-pointer text-sm">
+                      <label htmlFor="part-user" className="min-w-0 flex-1 cursor-pointer text-sm">
                         <span className="block truncate font-medium">You</span>
                         {form.includeUser && <span className="block text-xs text-muted-foreground">Included in split (your share isn't owed)</span>}
                       </label>
                     </div>
                     {form.includeUser &&
                       (form.mode === "equal" ? (
-                        <span className="text-sm font-medium tabular">{userShareCents ? formatPHP(userShareCents) : "—"}</span>
+                        <span className="shrink-0 text-sm font-medium tabular">{userShareCents ? formatPHP(userShareCents) : "—"}</span>
                       ) : (
-                        <div className="w-36">
+                        <div className="w-32 shrink-0 sm:w-36">
                           <MoneyInput
                             aria-label="Share for You"
                             value={form.userCustom ?? ""}
@@ -458,19 +463,25 @@ export function ExpenseFormDialog({ open, onOpenChange, ledger, expense, duplica
                     const checked = Boolean(form.selected[m.id]);
                     const cents = shareCents[m.id];
                     return (
-                      <li key={m.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                        <div className="flex min-w-0 items-center gap-2.5">
+                      <li
+                        key={m.id}
+                        className={cn(
+                          "flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors",
+                          checked && "bg-mint/10 dark:bg-mint/[0.08]"
+                        )}
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
                           <Checkbox id={`part-${m.id}`} checked={checked} onCheckedChange={(v) => toggle(m.id, v === true)} />
-                          <label htmlFor={`part-${m.id}`} className="min-w-0 cursor-pointer text-sm">
+                          <label htmlFor={`part-${m.id}`} className="min-w-0 flex-1 cursor-pointer text-sm">
                             <span className="block truncate font-medium">{m.name}</span>
                             {form.paidBy === m.id && checked && <span className="block text-xs text-muted-foreground">Paid the bill, so this share isn't owed</span>}
                           </label>
                         </div>
                         {checked &&
                           (form.mode === "equal" ? (
-                            <span className="text-sm font-medium tabular">{cents ? formatPHP(cents) : "—"}</span>
+                            <span className="shrink-0 text-sm font-medium tabular">{cents ? formatPHP(cents) : "—"}</span>
                           ) : (
-                            <div className="w-36">
+                            <div className="w-32 shrink-0 sm:w-36">
                               <MoneyInput
                                 aria-label={`Share for ${m.name}`}
                                 value={form.custom[m.id] ?? ""}

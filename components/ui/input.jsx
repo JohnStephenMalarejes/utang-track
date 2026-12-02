@@ -6,11 +6,51 @@ import { centsToDecimal, cn, evaluateMoneyExpression, formatPHP, hasMathExpressi
 
 // Phones get 16px text (prevents iOS focus-zoom) and 44px-tall fields; md+ keeps the dense desktop sizing.
 const fieldBase =
-  "w-full rounded-[10px] border border-slate-300 bg-white text-[16px] text-slate-900 shadow-sm transition-colors duration-150 placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus-visible:ring-red-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-slate-600 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/20 dark:disabled:bg-slate-800/70 dark:disabled:text-slate-500 md:rounded-md md:text-[13.5px] md:focus-visible:border-teal-600 md:focus-visible:ring-teal-600/20";
+  "w-full min-w-0 max-w-full rounded-[10px] border border-slate-300 bg-white text-[16px] text-slate-900 shadow-sm transition-colors duration-150 placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus-visible:ring-red-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-slate-600 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/20 dark:disabled:bg-slate-800/70 dark:disabled:text-slate-500 md:rounded-md md:text-[13.5px] md:focus-visible:border-teal-600 md:focus-visible:ring-teal-600/20";
 
-const Input = React.forwardRef(({ className, type, ...props }, ref) => (
-  <input type={type} ref={ref} className={cn(fieldBase, "flex h-11 px-3 py-1 md:h-9", className)} {...props} />
-));
+const DATE_TYPES = new Set(["date", "time", "datetime-local", "month", "week"]);
+
+const Input = React.forwardRef(({ className, type, disabled, "aria-invalid": ariaInvalid, ...props }, ref) => {
+  const isDateLike = DATE_TYPES.has(type);
+  if (isDateLike) {
+    const hasAutoWidth = typeof className === "string" && /\bw-auto\b/.test(className);
+    return (
+      <div
+        className={cn(
+          fieldBase,
+          hasAutoWidth ? "inline-flex items-center" : "flex items-center",
+          "h-11 overflow-hidden p-0 focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/15 dark:focus-within:border-teal-400 dark:focus-within:ring-teal-400/20 md:h-9 md:focus-within:border-teal-600 md:focus-within:ring-teal-600/20",
+          disabled && "cursor-not-allowed bg-slate-100 text-slate-500 dark:bg-slate-800/70 dark:text-slate-500",
+          ariaInvalid && "border-red-600 focus-within:border-red-600 focus-within:ring-red-600/20",
+          className
+        )}
+      >
+        <input
+          type={type}
+          ref={ref}
+          disabled={disabled}
+          aria-invalid={ariaInvalid}
+          className={cn(
+            "block h-full min-w-0 max-w-full appearance-none border-0 bg-transparent px-3 py-1 text-[16px] text-slate-900 focus:outline-none disabled:cursor-not-allowed dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark] md:text-[13.5px]",
+            hasAutoWidth ? "w-auto" : "w-full flex-1"
+          )}
+          {...props}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <input
+      type={type}
+      ref={ref}
+      disabled={disabled}
+      aria-invalid={ariaInvalid}
+      className={cn(fieldBase, "flex h-11 px-3 py-1 md:h-9", className)}
+      {...props}
+    />
+  );
+});
 Input.displayName = "Input";
 
 const CALC_KEYS = [

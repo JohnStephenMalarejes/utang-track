@@ -168,17 +168,17 @@ export function ReportsView({ ledger }) {
         />
       </PageHeader>
 
-      <div className="mb-4 rounded-2xl bg-white p-4 shadow-hairline sm:mb-6 md:rounded-lg md:border md:border-slate-200 md:shadow-card">
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-          <label className="space-y-1">
+      <div className="mb-4 overflow-hidden rounded-2xl bg-white p-4 shadow-hairline sm:mb-6 md:rounded-lg md:border md:border-slate-200 md:shadow-card">
+        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
+          <label className="min-w-0 w-full space-y-1 sm:w-auto">
             <span className="eyebrow block">From</span>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full sm:w-40" />
           </label>
-          <label className="space-y-1">
+          <label className="min-w-0 w-full space-y-1 sm:w-auto">
             <span className="eyebrow block">To</span>
             <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full sm:w-40" />
           </label>
-          <label className="col-span-2 space-y-1 sm:col-span-1">
+          <label className="min-w-0 w-full space-y-1 sm:w-auto">
             <span className="eyebrow block">Member</span>
             <Select value={memberId} onChange={(e) => setMemberId(e.target.value)} className="w-full sm:w-48">
               <option value="">All members</option>
@@ -190,11 +190,11 @@ export function ReportsView({ ledger }) {
             </Select>
           </label>
           {filtersActive && (
-            <Button variant="ghost" size="sm" onClick={clear} className="col-span-2 sm:col-span-1">
+            <Button variant="ghost" size="sm" onClick={clear} className="w-full sm:w-auto">
               <X /> Clear
             </Button>
           )}
-          <p className="col-span-2 hidden w-full text-xs text-muted-foreground sm:block">
+          <p className="hidden w-full text-xs text-muted-foreground sm:block">
             Dates filter expenses by expense date and payments by payment date. With a member selected, amounts are that member's shares.
           </p>
         </div>

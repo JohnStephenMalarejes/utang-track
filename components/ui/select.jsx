@@ -5,7 +5,7 @@ import { fieldBase } from "./input";
 
 /** Native <select> styled like shadcn's Select: accessible by default and ideal on mobile. */
 const Select = React.forwardRef(({ className, children, ...props }, ref) => (
-  <div className="relative">
+  <div className="relative min-w-0">
     <select ref={ref} className={cn(fieldBase, "h-11 appearance-none pl-3 pr-8 text-slate-900 dark:text-slate-100 md:h-9", className)} {...props}>
       {children}
     </select>

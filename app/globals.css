@@ -189,6 +189,36 @@
     -webkit-user-select: text;
     user-select: text;
   }
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"] {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+  }
+  input[type="date"]::-webkit-datetime-edit {
+    min-width: 0;
+    padding: 0;
+  }
+  .dark input[type="date"],
+  .dark input[type="time"],
+  .dark input[type="datetime-local"],
+  .dark input[type="month"] {
+    color-scheme: dark;
+  }
   a,
   button,
   input,
@@ -390,9 +420,9 @@
 }
 
 /* Graceful dark mode adaptation for existing surfaces & text inside main content and dialogs */
-.dark main .bg-white:not([data-keep-light]),
-.dark [role="dialog"] .bg-white:not([data-keep-light]),
-.dark [role="alertdialog"] .bg-white:not([data-keep-light]) {
+.dark main .bg-white:not([data-keep-light]):not([role="checkbox"]):not([role="switch"]):not([data-state="checked"]),
+.dark [role="dialog"] .bg-white:not([data-keep-light]):not([role="checkbox"]):not([role="switch"]):not([data-state="checked"]),
+.dark [role="alertdialog"] .bg-white:not([data-keep-light]):not([role="checkbox"]):not([role="switch"]):not([data-state="checked"]) {
   background-color: hsl(var(--card));
 }
 .dark main .bg-slate-50,

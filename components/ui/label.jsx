@@ -12,7 +12,7 @@ Label.displayName = "Label";
 /** Label + control + optional hint/error, wired together for accessibility. */
 function Field({ label, htmlFor, hint, error, className, children }) {
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("min-w-0 w-full space-y-1.5", className)}>
       {label && <Label htmlFor={htmlFor}>{label}</Label>}
       {children}
       {error ? (

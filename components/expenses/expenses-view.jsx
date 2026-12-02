@@ -319,12 +319,12 @@ export function ExpensesView({ ledger, initialOpen = false, initialQuery = "" })
                     ))}
                   </Select>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="space-y-1 text-[11.5px] font-medium text-slate-500">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <label className="min-w-0 w-full space-y-1 text-[11.5px] font-medium text-slate-500">
                     <span>From</span>
                     <Input type="date" value={filters.from} onChange={setFilter("from")} aria-label="From date" />
                   </label>
-                  <label className="space-y-1 text-[11.5px] font-medium text-slate-500">
+                  <label className="min-w-0 w-full space-y-1 text-[11.5px] font-medium text-slate-500">
                     <span>To</span>
                     <Input type="date" value={filters.to} onChange={setFilter("to")} aria-label="To date" />
                   </label>
